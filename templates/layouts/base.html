@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow — HR Dashboard</title>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/utils.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/css/dashboard.css"/>
+{% block head %}{% endblock %}
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🎯</div>
+    <div><div class="logo-text">RecruitFlow</div><div class="logo-sub">HR Suite</div></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Main</div>
+    <a href="/dashboard" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"><span class="icon">📊</span>Dashboard</a>
+    <a href="/dashboard/pipeline" class="nav-item {% if active_page == 'pipeline' %}active{% endif %}"><span class="icon">🔄</span>Pipeline<span class="nav-badge" id="pipeline-badge">0</span></a>
+    <a href="/dashboard/candidates" class="nav-item {% if active_page == 'candidates' %}active{% endif %}"><span class="icon">👥</span>Candidates</a>
+    <div class="nav-section">Actions</div>
+    <a href="/dashboard/notifications" class="nav-item {% if active_page == 'notifications' %}active{% endif %}"><span class="icon">🔔</span>Notifications<span class="nav-badge amber" id="notif-badge">0</span></a>
+    <a href="/dashboard/tests" class="nav-item {% if active_page == 'tests' %}active{% endif %}"><span class="icon">📝</span>Tests</a>
+    <a href="/dashboard/offers" class="nav-item {% if active_page == 'offers' %}active{% endif %}"><span class="icon">📄</span>Job Offers</a>
+    <a href="/dashboard/interviews" class="nav-item {% if active_page == 'interviews' %}active{% endif %}"><span class="icon">🗓️</span>Interviews</a>
+    <div class="nav-section">Settings</div>
+    <a href="/dashboard/jobs" class="nav-item {% if active_page == 'jobs' %}active{% endif %}"><span class="icon">💼</span>Open Positions</a>
+    <a href="/analytics.html" class="nav-item"><span class="icon">📈</span>Analytics</a>
+    <a href="/candidate-portal.html" class="nav-item"><span class="icon">🌐</span>Candidate Portal</a>
+    <a href="/settings.html" class="nav-item"><span class="icon">⚙️</span>Settings</a>
+    <a href="/notification-system.html" class="nav-item"><span class="icon">📨</span>Notif. Templates</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">HR</div>
+      <div><div class="user-name">HR Manager</div><div class="user-role">Admin</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <span class="topbar-title" id="view-title">{% block page_title %}Dashboard{% endblock %}</span>
+      <span class="topbar-sub" id="view-sub">{% block page_subtitle %}Overview & activity{% endblock %}</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="location.href='/dashboard/notifications'">🔔 <span id="top-notif-badge">0</span> pending</button>
+    <button class="btn btn-ghost btn-sm" onclick="doLogout()">Logout</button>
+    <button class="btn btn-primary hr-only" id="add-cand-btn" onclick="openAddCandidate()">+ Add Candidate</button>
+  </div>
+  <div class="content" id="content-area">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-title"></div><button class="icon-btn" onclick="closeModalDirect()">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+<div id="toast-container" style="position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:9999"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.0/socket.io.min.js"></script>
+<script src="/js/templates.js"></script>
+<script src="/js/notification-modal.js"></script>
+<script src="/js/dashboard.js"></script>
+{% block page_scripts %}{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

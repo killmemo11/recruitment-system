@@ -1,0 +1,42 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}Job Offers{% endblock %}
+{% block page_subtitle %}Generate offer letters{% endblock %}
+
+{% block head %}
+<script>
+  let candidates = {{ candidates_json|default('[]')|safe }};
+  let notifications_data = {{ notifs_json|default('[]')|safe }};
+  let jobs = {{ jobs_json|default('[]')|safe }};
+</script>
+{% endblock %}
+
+{% block content %}
+{% set offer_cands = candidates | selectattr('stage', 'in', ['third', 'offer']) | list %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Candidate</th><th>Position</th><th>Stage</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for c in offer_cands %}
+      <tr>
+        <td><div class="bold">{{ c.name }}</div><div class="text-xs text-faint">{{ c.email }}</div></td>
+        <td>{{ c.job_title }}</td>
+        <td><span class="stage-badge {{ c.stage }}">{{ c.stage | capitalize }}</span></td>
+        <td>
+          {% if c.stage == 'offer' %}
+            <span class="chip chip-green">Offer Sent</span>
+          {% else %}
+            <span class="chip chip-amber">Ready for Offer</span>
+          {% endif %}
+        </td>
+        <td><div class="action-btns">
+          <button class="btn btn-ghost btn-sm" onclick="openCandidate({{ c.id }})">View</button>
+          <button class="btn btn-primary btn-sm" onclick="openGenerateOffer({{ c.id }})">📄 Generate PDF</button>
+        </div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5"><div class="empty-state"><div class="icon">📋</div><p>No candidates ready for offer</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

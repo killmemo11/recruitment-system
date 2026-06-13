@@ -1,0 +1,49 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}Open Positions{% endblock %}
+{% block page_subtitle %}Active requisitions{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+  <button class="btn btn-primary hr-only" onclick="openAddJob()">+ Add Position</button>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Position</th><th>Department</th><th>Location</th><th>Level</th><th>Type</th><th>Applicants</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td class="bold">{{ j.title }}</td>
+        <td>{{ j.department or '—' }}</td>
+        <td>{{ j.location or '—' }}</td>
+        <td>{{ j.experience_level or '—' }}</td>
+        <td>{{ j.type or 'Full-Time' }}</td>
+        <td class="mono">{{ j.applicants or 0 }}</td>
+        <td>
+          {% if j.status == 'active' %}
+            <span class="chip chip-green">Active</span>
+          {% else %}
+            <span class="chip chip-amber">Not Active</span>
+          {% endif %}
+        </td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick="openEditJob({{ j.id }})" title="Edit">✏️</button>
+          <button class="btn btn-ghost btn-sm hr-only" onclick="toggleJobStatus({{ j.id }}, '{{ j.status }}')" title="Toggle active/inactive">
+            {% if j.status == 'active' %}⏸️{% else %}▶️{% endif %}
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteJob({{ j.id }}, '{{ j.title | replace("'", "\\'") }}')" title="Delete" style="color:var(--red)" id="del-{{ j.id }}">🗑️</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8"><div class="empty-state"><div class="icon">💼</div><p>No open positions</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof isAdmin === 'function' && !isAdmin()) {
+      document.querySelectorAll('[id^="del-"]').forEach(function(el) { el.style.display = 'none'; });
+    }
+  });
+</script>
+{% endblock %}

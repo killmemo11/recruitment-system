@@ -1,0 +1,35 @@
+{% extends "layouts/base.html" %}
+{% set active_page = 'interviews' %}
+{% block title %}Interviews - RecruitFlow{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">🗓️ Upcoming Interviews</h1><p class="page-desc">Scheduled interviews across all stages</p></div>
+</div>
+
+<div class="toolbar" style="margin-bottom:20px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap" id="filter-tabs">
+    <button class="btn btn-sm filter-btn active" data-filter="all" onclick="setInterviewFilter('all')">All</button>
+    <button class="btn btn-sm filter-btn" data-filter="phone" onclick="setInterviewFilter('phone')">Phone</button>
+    <button class="btn btn-sm filter-btn" data-filter="first" onclick="setInterviewFilter('first')">1st</button>
+    <button class="btn btn-sm filter-btn" data-filter="second" onclick="setInterviewFilter('second')">2nd</button>
+    <button class="btn btn-sm filter-btn" data-filter="third" onclick="setInterviewFilter('third')">3rd</button>
+  </div>
+</div>
+
+<div id="interviews-list">
+  <div class="loading-spinner" style="text-align:center;padding:60px;color:var(--text3)">Loading interviews...</div>
+</div>
+
+<!-- Evaluation Modal -->
+<div class="modal-overlay" id="eval-overlay" onclick="closeEvalModal(event)">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><div class="modal-title" id="eval-title"></div><button class="icon-btn" onclick="closeEvalModalDirect()">✕</button></div>
+    <div class="modal-body" id="eval-body"></div>
+    <div class="modal-footer" id="eval-footer"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/js/interviews.js"></script>
+{% endblock %}

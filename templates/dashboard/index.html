@@ -1,0 +1,97 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Overview & activity{% endblock %}
+
+{% block head %}
+<script>
+  let candidates = {{ candidates_json|default('[]')|safe }};
+  let notifications_data = {{ notifs_json|default('[]')|safe }};
+  let jobs = {{ jobs_json|default('[]')|safe }};
+</script>
+{% endblock %}
+{% block page_scripts %}
+<script>updateBadges();</script>
+{% endblock %}
+
+{% block content %}
+{% set total = candidates|length %}
+{% set active_cands = candidates | rejectattr('stage', 'equalto', 'offer') | rejectattr('stage', 'equalto', 'rejected') | list %}
+{% set active = active_cands|length %}
+{% set offered = candidates | selectattr('stage', 'equalto', 'offer') | list | length %}
+{% set technical = candidates | selectattr('technical', 'equalto', 1) | list | length %}
+{% set pending = notifs | rejectattr('sent', 'equalto', 1) | list | length %}
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-label">Total Applicants</div><div class="stat-value">{{ total }}</div><div class="stat-delta info">Live from DB</div></div>
+  <div class="stat-card"><div class="stat-label">Active Pipeline</div><div class="stat-value">{{ active }}</div><div class="stat-delta amber">Across stages</div></div>
+  <div class="stat-card"><div class="stat-label">Offer Stage</div><div class="stat-value">{{ offered }}</div><div class="stat-delta up">Ready for offer</div></div>
+  <div class="stat-card"><div class="stat-label">Technical Roles</div><div class="stat-value">{{ technical }}</div><div class="stat-delta info">Need test</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Notifs</div><div class="stat-value">{{ pending }}</div><div class="stat-delta amber">Not sent yet</div></div>
+</div>
+
+<div class="section-header">
+  <div class="section-title">Pipeline Snapshot</div>
+  <button class="btn btn-ghost btn-sm" onclick="location.href='/dashboard/pipeline'">Full board →</button>
+</div>
+
+{% set stages = [
+  {'id':'applied', 'name':'Applied', 'color':'#22d3ee'},
+  {'id':'screening', 'name':'Screening', 'color':'#a78bfa'},
+  {'id':'phone', 'name':'Phone Int.', 'color':'#a78bfa'},
+  {'id':'first', 'name':'1st Interview', 'color':'#4f8ef7'},
+  {'id':'second', 'name':'2nd Interview', 'color':'#f5a623'},
+  {'id':'third', 'name':'3rd Interview', 'color':'#7eb5ff'},
+  {'id':'offer', 'name':'Offer Sent', 'color':'#2ec97e'}
+] %}
+
+<div class="pipeline">
+  {% for s in stages %}
+    {% set cs = candidates | selectattr('stage', 'equalto', s.id) | list %}
+    <div class="stage-col">
+      <div class="stage-header">
+        <div class="stage-dot" style="background:{{ s.color }}"></div>
+        <div class="stage-name">{{ s.name }}</div>
+        <div class="stage-num">{{ cs|length }}</div>
+      </div>
+      <div class="stage-body">
+        {% if cs|length == 0 %}
+          <div class="empty-state" style="padding:16px"><div class="icon" style="font-size:18px">📭</div></div>
+        {% endif %}
+        {% for c in cs %}
+          <div class="candidate-card" onclick="openCandidate({{ c.id }})">
+            <div class="cand-name">{{ c.name }}</div>
+            <div class="cand-job">{{ c.job_title }}</div>
+            <div class="cand-meta">
+              <span class="cand-days">{{ c.days }}d</span>
+              {% if c.technical %}<span class="cand-flag flag-tech">TECH</span>{% endif %}
+              {% if c.days <= 2 %}<span class="cand-flag flag-new">NEW</span>{% endif %}
+              {% if c.days >= 14 %}<span class="cand-flag flag-urgent">⚠</span>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="section-header"><div class="section-title">Recent Candidates</div></div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Candidate</th><th>Position</th><th>Stage</th><th>Last Note</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for c in candidates[:6] %}
+        <tr>
+          <td><div class="bold">{{ c.name }}</div><div class="text-xs text-faint mono">{{ c.email }}</div></td>
+          <td>{{ c.job_title }}</td>
+          <td><span class="stage-badge {{ c.stage }}">{{ c.stage | capitalize }}</span></td>
+          <td class="text-sm text-muted">{{ c.last_note or '—' }}</td>
+          <td><div class="action-btns">
+            <button class="btn btn-ghost btn-sm" onclick="openCandidate({{ c.id }})">View</button>
+            <button class="btn btn-ghost btn-sm" onclick="openMoveStage({{ c.id }})">Move →</button>
+          </div></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

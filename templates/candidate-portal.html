@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow — Candidate Portal</title>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/utils.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f8fc;--white:#fff;--surface:#f0f2f8;--border:#e2e6f0;--border2:#ccd2e3;
+  --text:#1a1d2e;--text2:#5a6280;--text3:#9ba3c0;
+  --accent:#2b5ce6;--accent2:#1e44c8;--accent-light:#eef2fd;
+  --green:#16a34a;--green-bg:#f0fdf4;--amber:#d97706;--amber-bg:#fffbeb;
+  --red:#dc2626;--red-bg:#fef2f2;--purple:#7c3aed;--purple-bg:#f5f3ff;
+  --font:'Sora',sans-serif;--mono:'DM Mono',monospace;
+  --r:12px;--r-sm:8px;--shadow:0 2px 16px rgba(43,92,230,.08);
+}
+html{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+body{max-width:780px;margin:0 auto;padding:0 16px 60px}
+.navbar{display:flex;align-items:center;padding:18px 0;margin-bottom:8px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}
+.logo-name{font-size:16px;font-weight:700}.logo-tag{font-size:11px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.spacer{flex:1}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:7px 14px;border-radius:var(--r-sm);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;border:none;background:none;font-family:var(--font)}
+.nav-link:hover{background:var(--surface);color:var(--text)}.nav-link.active{background:var(--accent-light);color:var(--accent)}
+.hero{text-align:center;padding:48px 20px 36px}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:6px;background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;margin-bottom:20px;font-family:var(--mono)}
+.hero h1{font-size:34px;font-weight:700;letter-spacing:-1px;line-height:1.15;margin-bottom:12px}
+.hero h1 span{color:var(--accent)}.hero p{font-size:15px;color:var(--text2);max-width:480px;margin:0 auto 28px;line-height:1.65}
+.hero-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 22px;border-radius:var(--r-sm);font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(43,92,230,.25)}.btn-primary:hover{background:var(--accent2);transform:translateY(-1px)}
+.btn-outline{background:var(--white);color:var(--text);border:1.5px solid var(--border2)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:8px 14px;font-size:13px}.btn-success{background:var(--green);color:#fff}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:20px}
+.card-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.card-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.card-icon.blue{background:var(--accent-light)}.card-icon.green{background:var(--green-bg)}.card-icon.amber{background:var(--amber-bg)}.card-icon.purple{background:var(--purple-bg)}
+.card-title{font-size:15px;font-weight:700}.card-sub{font-size:12px;color:var(--text3)}
+.card-body{padding:24px}.card-body.p0{padding:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:var(--text2)}.required::after{content:" *";color:var(--red)}
+input,select,textarea{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:10px 14px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:all .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);background:var(--white);box-shadow:0 0 0 3px rgba(43,92,230,.08)}
+input::placeholder,textarea::placeholder{color:var(--text3)}textarea{resize:vertical;min-height:90px}
+.file-drop{border:2px dashed var(--border2);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;transition:all .2s}
+.file-drop:hover{border-color:var(--accent);background:var(--accent-light)}.file-drop.has-file{border-color:var(--green);background:var(--green-bg)}
+.file-drop-icon{font-size:28px;margin-bottom:8px}.file-drop p{font-size:13px;color:var(--text2)}.file-drop .hint{font-size:11px;color:var(--text3);margin-top:4px}
+.steps{display:flex;align-items:flex-start;justify-content:center;margin-bottom:32px;padding:0 10px}
+.step{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;position:relative}
+.step:not(:last-child)::after{content:'';position:absolute;top:16px;left:50%;width:100%;height:2px;background:var(--border);z-index:0}
+.step:not(:last-child).done::after{background:var(--accent)}
+.step-circle{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;z-index:1;transition:all .3s;color:var(--text3)}
+.step.done .step-circle{background:var(--accent);border-color:var(--accent);color:#fff}
+.step.current .step-circle{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-light)}
+.step-label{font-size:11px;color:var(--text3);font-weight:500;text-align:center}
+.step.done .step-label,.step.current .step-label{color:var(--accent)}
+.status-track{display:flex;flex-direction:column}
+.track-item{display:flex;gap:16px;padding-bottom:24px}
+.track-item:last-child{padding-bottom:0}
+.track-left{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0}
+.track-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid var(--border);background:var(--white);z-index:1;flex-shrink:0}
+.track-dot.done{background:var(--green-bg);border-color:var(--green)}.track-dot.current{background:var(--accent-light);border-color:var(--accent);box-shadow:0 0 0 4px rgba(43,92,230,.1)}.track-dot.pending{background:var(--bg)}
+.track-line{flex:1;width:2px;background:var(--border);margin-top:4px}.track-line.done{background:var(--green)}
+.track-right{flex:1;padding-top:6px}.track-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.track-date{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:4px}
+.track-note{font-size:12px;color:var(--text2);background:var(--surface);padding:8px 12px;border-radius:var(--r-sm);border-left:2px solid var(--border2);line-height:1.5}
+.track-note.green{border-left-color:var(--green);background:var(--green-bg);color:var(--green)}
+.track-note.blue{border-left-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.test-q-block{border:1.5px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:12px;transition:border-color .2s}
+.test-q-block:focus-within{border-color:var(--accent)}
+.q-num{font-size:11px;font-family:var(--mono);color:var(--text3);margin-bottom:6px}
+.q-text{font-size:14px;font-weight:600;margin-bottom:14px;line-height:1.5}
+.options{display:flex;flex-direction:column;gap:8px}
+.option{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);cursor:pointer;transition:all .15s;font-size:13px}
+.option:hover{border-color:var(--accent);background:var(--accent-light)}.option.selected{border-color:var(--accent);background:var(--accent-light);color:var(--accent);font-weight:500}
+.opt-circle{width:22px;height:22px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;font-weight:700;color:var(--text3)}
+.timer-bar{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:14px 20px;display:flex;align-items:center;gap:16px;margin-bottom:20px;box-shadow:var(--shadow)}
+.timer-val{font-size:24px;font-weight:700;font-family:var(--mono);color:var(--accent);letter-spacing:-1px}
+.timer-val.urgent{color:var(--red)}.timer-label{font-size:12px;color:var(--text3)}
+.timer-progress{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.timer-fill{height:100%;background:var(--accent);border-radius:3px;transition:width 1s linear}.timer-fill.urgent{background:var(--red)}
+.chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.chip-blue{background:var(--accent-light);color:var(--accent)}.chip-green{background:var(--green-bg);color:var(--green)}
+.chip-amber{background:var(--amber-bg);color:var(--amber)}.chip-purple{background:var(--purple-bg);color:var(--purple)}
+.alert{border-radius:var(--r-sm);padding:12px 16px;font-size:13px;display:flex;align-items:flex-start;gap:10px;line-height:1.5}
+.alert.info{background:var(--accent-light);color:var(--accent);border:1px solid #c0d2fb}
+.alert.success{background:var(--green-bg);color:var(--green);border:1px solid #bbf7d0}
+.alert.warning{background:var(--amber-bg);color:var(--amber);border:1px solid #fde68a}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.info-row:last-child{border-bottom:none}.info-label{font-size:13px;color:var(--text2)}.info-val{font-size:13px;font-weight:600}
+.divider{height:1px;background:var(--border);margin:20px 0}
+.loading{text-align:center;padding:60px;color:var(--text3);font-size:14px}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.hero h1{font-size:26px}.step-label{display:none}}
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="logo">
+    <div class="logo-icon">🎯</div>
+    <div><div class="logo-name">RecruitFlow</div><div class="logo-tag">Candidate Portal</div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showView('home')">Home</button>
+    <button class="nav-link" onclick="showView('apply')">Apply</button>
+    <button class="nav-link" onclick="showView('track')">Track Status</button>
+    <button class="nav-link" onclick="showView('interviews')">My Interviews</button>
+    <button class="nav-link" onclick="showView('test')">My Test</button>
+  </div>
+</nav>
+<div id="view-area"><div class="loading">⏳ Loading...</div></div>
+<div id="toast-container" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:9999;width:340px"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let applyStep = 1;
+let appData   = {};
+let jobsList  = [];
+let myApp     = null; // last tracked application
+let testStarted   = false;
+let testSubmitted = false;
+let selectedAns   = {};
+let timeLeft      = 3600;
+let timerInterval = null;
+let testQuestions = [];
+
+// ── BOOT ──────────────────────────────────────────────────
+async function boot() {
+  try {
+    const ok = await checkConnection();
+    if (!ok) throw new Error('Server not reachable');
+  } catch(e) {
+    document.getElementById('view-area').innerHTML =
+      `<div style="text-align:center;padding:80px 20px;color:#dc2626">
+        <div style="font-size:40px;margin-bottom:16px">⚠️</div>
+        <div style="font-size:16px;font-weight:600">Cannot connect to backend</div>
+        <div style="font-size:13px;color:#9ba3c0;margin-top:8px">Run: <code>python run.py</code></div>
+        <div style="font-size:12px;color:#9ba3c0;margin-top:12px">${e.message}</div>
+      </div>`;
+    return;
+  }
+  try {
+    const jobsResp = await JobsAPI.list();
+    jobsList = Array.isArray(jobsResp) ? jobsResp : (jobsResp?.data || []);
+  } catch(e) {
+    console.error('[PORTAL] Failed to fetch jobs:', e);
+    try {
+      const r2 = await fetch('/api/jobs');
+      const j2 = await r2.json();
+      jobsList = (j2.data && j2.data.data) || [];
+    } catch(e2) {
+      console.error('[PORTAL] Fallback also failed:', e2);
+      jobsList = [];
+    }
+  }
+  var params = new URLSearchParams(window.location.search);
+  var jobParam = params.get('job');
+  if (jobParam) {
+    var matched = jobsList.find(function(j) { return j.title === jobParam; });
+    if (matched) {
+      viewJobDetails(matched);
+    } else {
+      showView('home');
+    }
+  } else {
+    showView('home');
+  }
+}
+
+// ── NAV ───────────────────────────────────────────────────
+function showView(v) {
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  const idx = {home:0,apply:1,track:2,interviews:3,test:4,jobdetail:4};
+  document.querySelectorAll('.nav-link')[idx[v]]?.classList.remove('active');
+  const area = document.getElementById('view-area');
+  if (v === 'home')     renderHome(area);
+  if (v === 'apply')    renderApply(area);
+  if (v === 'track')    renderTrack(area);
+  if (v === 'test')       renderTest(area);
+  if (v === 'interviews') renderInterviews(area);
+  if (v === 'jobdetail')  renderJobDetail(area);
+}
+
+let currentJobDetail = null;
+
+function viewJobDetails(job) {
+  currentJobDetail = job;
+  showView('jobdetail');
+}
+
+function showField(j, field) {
+  if (!j.hide_fields) return true;
+  try { return JSON.parse(j.hide_fields).indexOf(field) === -1; } catch(e) { return true; }
+}
+
+function renderJobDetail(area) {
+  var j = currentJobDetail;
+  if (!j) { showView('home'); return; }
+  var isActive = j.status === 'active';
+  var sub = [];
+  if (j.department) sub.push(htmlEsc(j.department));
+  if (j.location && showField(j, 'location')) sub.push(htmlEsc(j.location));
+  sub.push(j.type || 'Full-Time');
+  if (j.experience_level && showField(j, 'experience_level')) sub.push(htmlEsc(j.experience_level));
+  var metaHtml = '';
+  if (showField(j, 'vacancies')) metaHtml += jobMeta('Vacancies', String(j.vacancies || 1));
+  if (showField(j, 'salary_range')) metaHtml += jobMeta('Salary', j.salary_range || '\u2014');
+  metaHtml += jobMeta('Closing', j.closing_date || 'Open');
+  metaHtml += jobMeta('Status', isActive ? '<span class="chip chip-green">Active</span>' : '<span class="chip chip-amber">Filled</span>');
+  var bodyHtml = metaHtml ? '<div style="display:flex;flex-wrap:wrap;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:16px">' + metaHtml + '</div>' : '';
+  if (j.role_purpose && showField(j, 'role_purpose')) bodyHtml += sectionHtml('Role Purpose', '<p style="margin:0;line-height:1.8;color:var(--text2)">' + htmlEsc(j.role_purpose) + '</p>');
+  if (j.key_responsibilities && showField(j, 'key_responsibilities')) bodyHtml += sectionHtml('Key Responsibilities', bulletHtml(j.key_responsibilities));
+  if (j.qualifications && showField(j, 'qualifications')) bodyHtml += sectionHtml('Qualifications & Requirements', bulletHtml(j.qualifications));
+  bodyHtml += isActive ? '<div style="margin-top:24px;text-align:center"><button class="btn btn-primary" onclick="prefillJob(\'' + j.title.replace(/'/g, "\\'") + '\')">Apply for this Position \u2192</button></div>' : '<div style="margin-top:24px;text-align:center;color:var(--text3);font-size:14px">This position is no longer accepting applications.</div>';
+  area.innerHTML =
+    '<div style="margin-bottom:16px"><button class="btn btn-outline btn-sm" onclick="showView(\'home\')">\u2190 Back to Jobs</button></div>' +
+    '<div class="card"><div class="card-header" style="flex-direction:column;align-items:flex-start;gap:6px">' +
+      '<div style="font-size:20px;font-weight:700">' + htmlEsc(j.title) + '</div>' +
+      '<div style="font-size:13px;color:var(--text3)">' + sub.join(' &middot; ') + '</div>' +
+    '</div>' +
+    '<div class="card-body">' + bodyHtml + '</div></div>';
+}
+
+function jobMeta(label, value) {
+  return '<div style="display:flex;flex-direction:column;gap:2px;min-width:90px">' +
+    '<span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">' + label + '</span>' +
+    '<span style="font-weight:600;font-size:14px">' + value + '</span></div>';
+}
+
+function sectionHtml(title, content) {
+  return '<div style="margin-bottom:20px"><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px">' + title + '</div>' + content + '</div>';
+}
+
+function bulletHtml(text) {
+  if (!text) return '';
+  return '<div style="line-height:1.8;color:var(--text2)">' +
+    text.split('\n').filter(Boolean).map(function(l) {
+      var t = l.trim();
+      if (!t) return '';
+      return '<div style="display:flex;gap:8px;align-items:flex-start;padding:2px 0"><span style="color:var(--accent);flex-shrink:0">\u2022</span><span>' + htmlEsc(t) + '</span></div>';
+    }).join('') +
+  '</div>';
+}
+
+function htmlEsc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ── HOME ──────────────────────────────────────────────────
+function renderHome(area) {
+  area.innerHTML = `
+  <div class="hero">
+    <div class="hero-eyebrow">🎯 Now Hiring</div>
+    <h1>Find Your Next<br/><span>Opportunity</span></h1>
+    <p>Apply for open positions, track your application status, and complete assessments — all in one place.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="showView('apply')">Apply Now →</button>
+      <button class="btn btn-outline" onclick="showView('track')">Track My Application</button>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px">
+    ${[['📋','Easy Application','Submit your CV and details in minutes'],
+       ['📊','Real-Time Tracking','See exactly where you are in the process'],
+       ['🔔','Instant Notifications','Get updates via email, SMS & WhatsApp']]
+      .map(([i,t,s])=>`<div class="card" style="margin-bottom:0;text-align:center;padding:20px 16px">
+        <div style="font-size:28px;margin-bottom:8px">${i}</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px">${t}</div>
+        <div style="font-size:12px;color:var(--text3)">${s}</div>
+      </div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon blue">💼</div>
+      <div><div class="card-title">Open Positions</div><div class="card-sub">Currently accepting applications</div></div>
+    </div>
+    <div class="card-body p0">
+      ${jobsList.filter(function(j){return j.status==='active'}).map(function(j){
+        var sub = [];
+        if (j.department) sub.push(j.department);
+        if (j.location && showField(j, 'location')) sub.push(j.location);
+        sub.push(j.type || 'Full-Time');
+        if (j.experience_level && showField(j, 'experience_level')) sub.push(j.experience_level);
+        return `
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--border);cursor:pointer" onclick="viewJobDetails(jobsList.find(function(x){return x.id===` + j.id + `}))">
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;margin-bottom:2px;color:var(--accent)">${htmlEsc(j.title)}</div>
+          <div style="font-size:12px;color:var(--text3)">${sub.join(' · ')||'—'}</div>
+        </div>
+        <span class="chip ${j.technical?'chip-purple':'chip-blue'}">${j.technical?'Technical':'General'}</span>
+        <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();prefillJob('${j.title.replace(/'/g, "\\'")}')">Apply</button>
+      </div>`}).join('')}
+      ${jobsList.filter(j=>j.status==='active').length===0?'<div style="padding:30px;text-align:center;color:var(--text3)">No open positions at the moment</div>':''}
+    </div>
+  </div>`;
+}
+
+function prefillJob(title) {
+  appData.job_title = title;
+  applyStep = 1;
+  showView('apply');
+}
+
+// ── APPLY ─────────────────────────────────────────────────
+function renderApply(area) {
+  if (applyStep === 4) { renderApplySuccess(area); return; }
+  const stepsHtml = `
+  <div class="steps" style="margin-top:24px">
+    ${[{n:1,l:'Personal Info'},{n:2,l:'Experience'},{n:3,l:'Upload CV'}].map((s,i)=>`
+      <div class="step ${applyStep>s.n?'done':applyStep===s.n?'current':''}">
+        <div class="step-circle">${applyStep>s.n?'✓':s.n}</div>
+        <div class="step-label">${s.l}</div>
+      </div>
+      ${i<2?`<div style="flex:1;height:2px;background:${applyStep>s.n?'var(--accent)':'var(--border)'};margin-top:16px"></div>`:''}`
+    ).join('')}
+  </div>`;
+  area.innerHTML = stepsHtml + (applyStep===1?step1Html():applyStep===2?step2Html():step3Html());
+}
+
+function step1Html() {
+  return `<div class="card">
+    <div class="card-header"><div class="card-icon blue">👤</div><div><div class="card-title">Personal Information</div><div class="card-sub">Step 1 of 3</div></div></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="required">First Name</label><input id="f-fname" value="${appData.fname||''}" placeholder="Ahmed"/></div>
+        <div class="form-group"><label class="required">Last Name</label><input id="f-lname" value="${appData.lname||''}" placeholder="Mohamed"/></div>
+        <div class="form-group"><label class="required">Email</label><input id="f-email" type="email" value="${appData.email||''}" placeholder="ahmed@email.com"/></div>
+        <div class="form-group"><label class="required">Phone</label><input id="f-phone" value="${appData.phone||''}" placeholder="010xxxxxxxx"/></div>
+        <div class="form-group"><label class="required">Applying For</label>
+          <select id="f-job">
+            <option value="">Select position...</option>
+            ${jobsList.filter(j=>j.status==='active').map(j=>`<option ${appData.job_title===j.title?'selected':''}>${j.title}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group"><label>LinkedIn</label><input id="f-linkedin" value="${appData.linkedin||''}" placeholder="linkedin.com/in/yourname"/></div>
+        <div class="form-group full"><label>City / Location</label><input id="f-city" value="${appData.city||''}" placeholder="Cairo, Egypt"/></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-primary" onclick="step1Next()">Continue →</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function step1Next() {
+  const fname = document.getElementById('f-fname').value.trim();
+  const lname = document.getElementById('f-lname').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const job   = document.getElementById('f-job').value;
+  if (!fname||!lname||!email||!job) { showToast('Please fill all required fields','warning'); return; }
+  Object.assign(appData, {fname,lname,email,
+    phone:    document.getElementById('f-phone').value,
+    job_title:job,
+    linkedin: document.getElementById('f-linkedin').value,
+    city:     document.getElementById('f-city').value,
+  });
+  applyStep = 2;
+  showView('apply');
+}
+
+function step2Html() {
+  return `<div class="card">
+    <div class="card-header"><div class="card-icon amber">💼</div><div><div class="card-title">Experience & Education</div><div class="card-sub">Step 2 of 3</div></div></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="required">Years of Experience</label>
+          <select id="f-exp">
+            ${['Fresh Graduate (0 years)','1 – 2 years','3 – 5 years','6 – 10 years','10+ years'].map(e=>`<option ${appData.exp===e?'selected':''}>${e}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group"><label class="required">Education Level</label>
+          <select id="f-edu">
+            ${["Bachelor's Degree","Master's Degree","PhD","Diploma","High School"].map(e=>`<option ${appData.edu===e?'selected':''}>${e}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group"><label class="required">English Level</label>
+          <select id="f-english">
+            <option value="Basic" ${appData.english_level==='Basic'?'selected':''}>Basic</option>
+            <option value="Good" ${appData.english_level==='Good'?'selected':''}>Good</option>
+            <option value="Fluent" ${appData.english_level==='Fluent'?'selected':''} ${!appData.english_level?'selected':''}>Fluent</option>
+            <option value="Native" ${appData.english_level==='Native'?'selected':''}>Native</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Driving License</label>
+          <label style="font-size:13px;font-weight:400;gap:6px;display:flex;align-items:center;margin-top:8px">
+            <input type="checkbox" id="f-driving" ${appData.driving_license?'checked':''}/> I have a valid driving license
+          </label>
+        </div>
+        <div class="form-group"><label>Location Preference</label>
+          <select id="f-location-pref">
+            <option value="">-- Select --</option>
+            <option value="Local" ${appData.location_pref==='Local'?'selected':''}>Local (same city)</option>
+            <option value="Regional" ${appData.location_pref==='Regional'?'selected':''}>Regional (same region)</option>
+            <option value="Remote" ${appData.location_pref==='Remote'?'selected':''}>Remote</option>
+            <option value="Any" ${appData.location_pref==='Any'?'selected':''}>Any</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Most Recent Employer</label><input id="f-employer" value="${appData.employer||''}" placeholder="Company name"/></div>
+        <div class="form-group"><label>Most Recent Title</label><input id="f-jobtitle" value="${appData.jobtitle||''}" placeholder="Your job title"/></div>
+        <div class="form-group full"><label>Key Skills</label><input id="f-skills" value="${appData.skills||''}" placeholder="Excel, Python, SQL..."/></div>
+        <div class="form-group full"><label>Cover Letter / Motivation</label>
+          <textarea id="f-cover" rows="5" placeholder="Why are you interested in this role?">${appData.cover||''}</textarea>
+        </div>
+        <div class="form-group"><label>Expected Salary (EGP/month)</label><input id="f-salary" value="${appData.salary||''}" placeholder="e.g. 25,000"/></div>
+        <div class="form-group"><label>Earliest Start Date</label><input id="f-start" type="date" value="${appData.start||''}"/></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <button class="btn btn-outline" onclick="applyStep=1;showView('apply')">← Back</button>
+        <button class="btn btn-primary" onclick="step2Next()">Continue →</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function step2Next() {
+  Object.assign(appData, {
+    exp:            document.getElementById('f-exp').value,
+    edu:            document.getElementById('f-edu').value,
+    english_level:  document.getElementById('f-english').value,
+    driving_license: document.getElementById('f-driving').checked,
+    location_pref:  document.getElementById('f-location-pref').value,
+    employer:       document.getElementById('f-employer').value,
+    jobtitle:       document.getElementById('f-jobtitle').value,
+    skills:         document.getElementById('f-skills').value,
+    cover:          document.getElementById('f-cover').value,
+    salary:         document.getElementById('f-salary').value,
+    start:          document.getElementById('f-start').value,
+  });
+  applyStep = 3;
+  showView('apply');
+}
+
+function step3Html() {
+  return `<div class="card">
+    <div class="card-header"><div class="card-icon green">📎</div><div><div class="card-title">Upload CV & Submit</div><div class="card-sub">Step 3 of 3</div></div></div>
+    <div class="card-body">
+      <div class="file-drop ${appData.cvFileName?'has-file':''}" id="file-drop" onclick="document.getElementById('cv-input').click()">
+        <div class="file-drop-icon">📄</div>
+        <p id="file-label">${appData.cvFileName?'✅ '+appData.cvFileName:'Click to upload or drag & drop your CV'}</p>
+        <div class="hint">PDF, DOC, DOCX — max 5MB</div>
+      </div>
+      <input type="file" id="cv-input" style="display:none" accept=".pdf,.doc,.docx" onchange="handleFile(this)"/>
+      <div class="divider"></div>
+      <div class="alert info" style="margin-bottom:16px"><span>ℹ️</span><span>By submitting, you confirm all information is accurate.</span></div>
+      <div style="background:var(--surface);border-radius:var(--r-sm);padding:16px;margin-bottom:16px">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;font-family:var(--mono)">Summary</div>
+        <div class="info-row"><span class="info-label">Name</span><span class="info-val">${appData.fname} ${appData.lname}</span></div>
+        <div class="info-row"><span class="info-label">Position</span><span class="info-val">${appData.job_title}</span></div>
+        <div class="info-row"><span class="info-label">Email</span><span class="info-val">${appData.email}</span></div>
+        <div class="info-row"><span class="info-label">Experience</span><span class="info-val">${appData.exp||'—'}</span></div>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <button class="btn btn-outline" onclick="applyStep=2;showView('apply')">← Back</button>
+        <button class="btn btn-primary" onclick="submitApplication()">Submit Application ✓</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function handleFile(input) {
+  if (input.files[0]) {
+    appData.cvFileObj = input.files[0];
+    appData.cvFileName = input.files[0].name;
+    document.getElementById('file-label').textContent = '✅ ' + input.files[0].name;
+    document.getElementById('file-drop').classList.add('has-file');
+  }
+}
+
+async function submitApplication() {
+  try {
+    // Map experience dropdown to numeric years
+    const expMap = {'Fresh Graduate (0 years)':0,'1 – 2 years':1,'3 – 5 years':3,'6 – 10 years':6,'10+ years':10};
+    // Map education to standardized values
+    const eduMap = {"Bachelor's Degree":'Bachelor',"Master's Degree":'Master','PhD':'PhD','Diploma':'Diploma','High School':'High School'};
+    const fd = new FormData();
+    fd.append('name',      `${appData.fname} ${appData.lname}`);
+    fd.append('email',     appData.email);
+    fd.append('phone',     appData.phone || '');
+    fd.append('job_title', appData.job_title);
+    fd.append('cover',     appData.cover || '');
+    fd.append('source',    'Portal');
+    fd.append('english_level', appData.english_level || '');
+    fd.append('experience_years', expMap[appData.exp] || 0);
+    fd.append('education_level', eduMap[appData.edu] || '');
+    fd.append('driving_license', appData.driving_license ? 1 : 0);
+    fd.append('location_pref', appData.location_pref || '');
+    if (appData.cvFileObj) {
+      fd.append('cv', appData.cvFileObj);
+    }
+    const r = await fetch('/api/apply', {
+      method: 'POST',
+      body: fd,
+    });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.error || 'Submission failed');
+    const result = j.data;
+    appData.ref = result.ref || '';
+    appData.autoRejected = result.auto_rejected || false;
+    applyStep = 4;
+    showView('apply');
+  } catch(e) {
+    showToast(e.message || 'Submission failed', 'error');
+  }
+}
+
+function renderApplySuccess(area) {
+  area.innerHTML = `
+  <div style="text-align:center;padding:60px 20px 40px">
+    <div style="font-size:64px;margin-bottom:16px">📩</div>
+    <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Application Submitted!</h2>
+    ${appData.ref ? `
+    <p style="font-size:15px;color:var(--text2);margin-bottom:6px">Your reference number:</p>
+    <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--accent);margin-bottom:24px">${appData.ref}</div>
+    ` : ''}
+    <p style="font-size:14px;color:var(--text2);max-width:420px;margin:0 auto 28px;line-height:1.7">
+      ${appData.autoRejected
+        ? 'Thank you for your interest. Your application has been reviewed and you will receive an email with further details.'
+        : `Application submitted for <strong>${appData.job_title}</strong>. We will contact you at <strong>${appData.email}</strong> within 3 business days.`}
+    </p>
+    ${appData.autoRejected ? '' : `
+    <div class="alert success" style="max-width:440px;margin:0 auto 24px;text-align:left">
+      <span>✅</span><span>Confirmation sent to your email address.</span>
+    </div>`}
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn btn-outline" onclick="applyStep=1;appData={};showView('home')">Back to Home</button>
+      <button class="btn btn-primary" onclick="showView('track')">Track Status →</button>
+    </div>
+  </div>`;
+}
+
+// ── TRACK ─────────────────────────────────────────────────
+async function renderTrack(area) {
+  area.innerHTML = `
+  <div style="margin-top:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-icon blue">🔍</div><div><div class="card-title">Track Your Application</div><div class="card-sub">Enter your email address</div></div></div>
+      <div class="card-body">
+        <div style="display:flex;gap:10px">
+          <input id="track-email" placeholder="Enter your email..." style="flex:1" value="${appData.email||''}"/>
+          <button class="btn btn-primary" onclick="doTrack()">Search</button>
+        </div>
+      </div>
+    </div>
+    <div id="track-results"></div>
+  </div>`;
+  if (appData.email) doTrack();
+}
+
+async function doTrack() {
+  const email = document.getElementById('track-email').value.trim();
+  if (!email) { showToast('Enter your email', 'warning'); return; }
+  const res = document.getElementById('track-results');
+  res.innerHTML = '<div class="loading">⏳ Looking up your application...</div>';
+  try {
+    const apps = await PublicAPI.track(email);
+    if (!apps || apps.length === 0) {
+      res.innerHTML = `<div class="card"><div class="card-body" style="text-align:center;padding:40px"><div style="font-size:36px;margin-bottom:12px">🔍</div><p style="color:var(--text2)">No applications found for this email.</p></div></div>`;
+      return;
+    }
+    const app = apps[0];
+    myApp = app;
+    const stageOrder = ['applied','screening','phone','first','second','third','offer'];
+    const stageLabels = {applied:'Application Received',screening:'CV Screening',phone:'Phone Interview',first:'First Interview',second:'Second Interview',third:'Final Interview',offer:'Job Offer'};
+    const stageIcons  = {applied:'📋',screening:'🔍',phone:'📞',first:'🤝',second:'💼',third:'👔',offer:'🎊'};
+    const curIdx = stageOrder.indexOf(app.stage);
+    res.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon blue">📊</div>
+        <div style="flex:1"><div class="card-title">Application Status</div><div class="card-sub">Ref: ${apps[0].id ? 'APP-'+String(apps[0].id).padStart(3,'0') : '—'} · ${app.job_title}</div></div>
+        <span class="chip chip-blue">${stageLabels[app.stage]||app.stage}</span>
+      </div>
+      <div class="card-body">
+        ${app.technical && !app.test_done ? `<div class="alert warning" style="margin-bottom:20px"><span>⚠️</span><div><strong>Action Required:</strong> You have a pending technical assessment. <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="showView('test')">Take Test →</button></div></div>` : ''}
+        ${app.technical && app.test_done  ? `<div class="alert success" style="margin-bottom:20px"><span>✅</span><span>Technical assessment completed.</span></div>` : ''}
+        <div class="status-track">
+          ${stageOrder.map((s, i) => {
+            const isDone    = i < curIdx;
+            const isCurrent = i === curIdx;
+            const isPending = i > curIdx;
+            const histItem  = (app.history||[]).find(h => h.stage === s);
+            return `<div class="track-item">
+              <div class="track-left">
+                <div class="track-dot ${isDone?'done':isCurrent?'current':'pending'}">${isDone?'✓':stageIcons[s]}</div>
+                ${i < stageOrder.length-1 ? `<div class="track-line ${isDone?'done':''}"></div>` : ''}
+              </div>
+              <div class="track-right">
+                <div class="track-title" style="color:${isPending?'var(--text3)':'var(--text)'}">${stageLabels[s]}</div>
+                <div class="track-date">${histItem?(histItem.created_at||'').substring(0,10):'—'}</div>
+                ${!isPending && histItem ? `<div class="track-note ${isDone?'green':isCurrent?'blue':''}">${histItem.note}</div>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-icon amber">👤</div><div><div class="card-title">My Details</div></div></div>
+      <div class="card-body">
+        <div class="info-row"><span class="info-label">Name</span><span class="info-val">${app.name}</span></div>
+        <div class="info-row"><span class="info-label">Position</span><span class="info-val">${app.job_title}</span></div>
+        <div class="info-row"><span class="info-label">Applied</span><span class="info-val">${(app.created_at||'').substring(0,10)}</span></div>
+        <div class="info-row"><span class="info-label">Type</span><span class="info-val">${app.technical?'Technical (Assessment Required)':'General'}</span></div>
+        <div class="info-row"><span class="info-label">Email</span><span class="info-val">${app.email}</span></div>
+      </div>
+    </div>`;
+  } catch(e) {
+    res.innerHTML = `<div class="card"><div class="card-body" style="color:var(--red);text-align:center;padding:30px">${e.message}</div></div>`;
+  }
+}
+
+// ── INTERVIEWS ────────────────────────────────────────────
+async function renderInterviews(area) {
+  const email = appData.email || myApp?.email || localStorage.getItem('portal_track_email');
+  area.innerHTML = `
+  <div style="margin-top:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-icon blue">📅</div><div><div class="card-title">My Interviews</div><div class="card-sub">Enter your email</div></div></div>
+      <div class="card-body">
+        <div style="display:flex;gap:10px">
+          <input id="interview-email" placeholder="Enter your email..." style="flex:1" value="${email||''}"/>
+          <button class="btn btn-primary" onclick="loadMyInterviews()">Search</button>
+        </div>
+      </div>
+    </div>
+    <div id="interview-results"></div>
+  </div>`;
+  if (email) setTimeout(loadMyInterviews, 100);
+}
+
+async function loadMyInterviews() {
+  const email = document.getElementById('interview-email').value.trim();
+  if (!email) { showToast('Enter your email', 'warning'); return; }
+  localStorage.setItem('portal_track_email', email);
+  const res = document.getElementById('interview-results');
+  res.innerHTML = '<div class="loading">⏳ Loading interviews...</div>';
+  try {
+    const r = await fetch('/api/public/interviews/' + encodeURIComponent(email));
+    const j = await r.json();
+    const list = j.data || [];
+    if (!list || list.length === 0) {
+      res.innerHTML = `<div class="card"><div class="card-body" style="text-align:center;padding:40px"><div style="font-size:36px;margin-bottom:12px">📅</div><p style="color:var(--text2)">No interviews found for this email.</p></div></div>`;
+      return;
+    }
+    res.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">${
+      list.map(function(iv) {
+        const stageLabels = {phone:'Phone Interview',first:'First Interview',second:'Second Interview',third:'Final Interview'};
+        const stageIcons  = {phone:'📞',first:'🤝',second:'💼',third:'👔'};
+        const isOnline    = iv.type === 'online';
+        const isAccepted  = iv.calendar_status === 'accepted';
+        const isDeclined  = iv.calendar_status === 'declined';
+        const pending     = !iv.calendar_status || iv.calendar_status === 'pending';
+        const color       = pending ? '' : (isAccepted ? 'style="border-left:3px solid var(--green)"' : 'style="border-left:3px solid #ef4444;opacity:.7"');
+        return '<div class="card" ' + color + '><div class="card-body">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
+          '<div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+          '<span style="font-size:20px">' + (stageIcons[iv.stage] || '📅') + '</span>' +
+          '<span style="font-weight:600;font-size:15px">' + (stageLabels[iv.stage] || iv.stage) + '</span>' +
+          (iv.status === 'completed' ? '<span class="chip chip-green">Completed</span>' : '<span class="chip chip-blue">Upcoming</span>') +
+          '</div>' +
+          '<div style="font-size:13px;color:var(--text2);margin-bottom:4px">' +
+          (iv.date || '').substring(0,10) + ' at ' + (iv.time || '').substring(0,5) +
+          (iv.duration ? ' (' + iv.duration + ' min)' : '') +
+          '</div>' +
+          '<div style="font-size:13px;color:var(--text2)">' +
+          (isOnline
+            ? '🖥️ Online' + (iv.meeting_link ? ' — <a href="' + iv.meeting_link + '" target="_blank" style="color:var(--accent)">Join Meeting</a>' : '')
+            : '📍 Offline' + (iv.address ? ' — ' + htmlEsc(iv.address) : '') + (iv.dress_code ? '<br/>👔 Dress code: ' + htmlEsc(iv.dress_code) : '')) +
+          '</div>' +
+          (pending ? '</div><div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">' +
+            '<button class="btn btn-sm btn-primary" onclick="confirmAttendance(' + iv.id + ',\'' + email.replace(/'/g,"\\'") + '\',\'accepted\')">✅ Confirm</button>' +
+            '<button class="btn btn-sm btn-outline" onclick="confirmAttendance(' + iv.id + ',\'' + email.replace(/'/g,"\\'") + '\',\'declined\')" style="color:#ef4444">❌ Decline</button>' +
+            '</div>'
+          : '</div><div>' + (isAccepted ? '<span class="chip chip-green">✅ Attending</span>' : '<span class="chip" style="background:#fee2e2;color:#ef4444">❌ Declined</span>') + '</div>'
+          ) +
+          '</div></div></div>';
+      }).join('')
+    }</div>`;
+  } catch(e) {
+    res.innerHTML = '<div class="card"><div class="card-body" style="color:var(--red);text-align:center;padding:30px">' + e.message + '</div></div>';
+  }
+}
+
+async function confirmAttendance(iid, email, action) {
+  try {
+    const r = await fetch('/api/public/interviews/' + iid + '/attend', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email: email, action: action}),
+    });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.error || 'Failed');
+    showToast(action === 'accepted' ? 'Attendance confirmed!' : 'Declined', 'success');
+    loadMyInterviews();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ── TEST ──────────────────────────────────────────────────
+async function renderTest(area) {
+  if (!myApp) {
+    area.innerHTML = `<div style="margin-top:24px">
+      <div class="card"><div class="card-body" style="text-align:center;padding:48px">
+        <div style="font-size:40px;margin-bottom:12px">📝</div>
+        <h3 style="margin-bottom:8px">No Active Test</h3>
+        <p style="color:var(--text2);margin-bottom:20px">Track your application first to access your test.</p>
+        <button class="btn btn-primary" onclick="showView('track')">Track Application →</button>
+      </div></div>
+    </div>`;
+    return;
+  }
+  if (!myApp.technical) {
+    area.innerHTML = `<div style="margin-top:24px"><div class="card"><div class="card-body" style="text-align:center;padding:48px">
+      <div style="font-size:40px;margin-bottom:12px">📝</div>
+      <h3 style="margin-bottom:8px">No Assessment Pending</h3>
+      <p style="color:var(--text2)">Your role doesn't require a technical assessment.</p>
+    </div></div></div>`;
+    return;
+  }
+  if (testSubmitted) {
+    area.innerHTML = `<div style="margin-top:24px"><div class="card"><div class="card-body" style="text-align:center;padding:48px">
+      <div style="font-size:48px;margin-bottom:16px">✅</div>
+      <h3 style="font-size:20px;margin-bottom:8px">Assessment Submitted!</h3>
+      <p style="color:var(--text2);margin-bottom:20px">Your answers have been submitted. You will be notified of the outcome.</p>
+      <button class="btn btn-primary" onclick="showView('track')">View Status</button>
+    </div></div></div>`;
+    return;
+  }
+  if (!testStarted) {
+    if (testQuestions.length === 0) {
+      const cat = ['Software Engineer','IT Manager','Data Analyst'].includes(myApp.job_title) ? 'tech' : 'general';
+      testQuestions = await PublicAPI.questions(cat);
+    }
+    area.innerHTML = `<div style="margin-top:24px"><div class="card">
+      <div class="card-header"><div class="card-icon purple">📝</div><div><div class="card-title">Technical Assessment</div><div class="card-sub">${myApp.job_title}</div></div></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+          <div style="text-align:center;padding:16px;background:var(--surface);border-radius:var(--r-sm)">
+            <div style="font-size:22px;font-weight:700;color:var(--accent)">${testQuestions.length}</div>
+            <div style="font-size:12px;color:var(--text3)">Questions</div>
+          </div>
+          <div style="text-align:center;padding:16px;background:var(--surface);border-radius:var(--r-sm)">
+            <div style="font-size:22px;font-weight:700;color:var(--amber)">60</div>
+            <div style="font-size:12px;color:var(--text3)">Minutes</div>
+          </div>
+          <div style="text-align:center;padding:16px;background:var(--surface);border-radius:var(--r-sm)">
+            <div style="font-size:16px;font-weight:700;color:var(--green)">MCQ + Open</div>
+            <div style="font-size:12px;color:var(--text3)">Format</div>
+          </div>
+        </div>
+        <div class="alert info" style="margin-bottom:20px">
+          <span>ℹ️</span>
+          <div>Read each question carefully. MCQ: select one answer. Open: write a clear answer. Timer starts when you click Start.</div>
+        </div>
+        <div style="text-align:center">
+          <button class="btn btn-primary" style="padding:14px 32px;font-size:15px" onclick="startTest()">Start Assessment →</button>
+        </div>
+      </div>
+    </div></div>`;
+    return;
+  }
+  // Render active test
+  const mins = String(Math.floor(timeLeft/60)).padStart(2,'0');
+  const secs = String(timeLeft%60).padStart(2,'0');
+  const pct  = (timeLeft/3600)*100;
+  const urgent = timeLeft < 600;
+  area.innerHTML = `
+  <div style="margin-top:20px">
+    <div class="timer-bar">
+      <div><div class="timer-label">Time Remaining</div><div class="timer-val ${urgent?'urgent':''}" id="timer-display">${mins}:${secs}</div></div>
+      <div class="timer-progress"><div class="timer-fill ${urgent?'urgent':''}" id="timer-fill" style="width:${pct}%"></div></div>
+      <div style="text-align:right"><div class="timer-label">Answered</div><div style="font-size:16px;font-weight:700;font-family:var(--mono)">${Object.keys(selectedAns).length}/${testQuestions.length}</div></div>
+    </div>
+    ${testQuestions.map((q,i) => renderQuestion(q,i)).join('')}
+    <div style="display:flex;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-primary" style="padding:12px 28px" onclick="submitTest()">Submit Assessment ✓</button>
+    </div>
+  </div>`;
+  startTimerTick();
+}
+
+function renderQuestion(q, i) {
+  let opts = [];
+  try { opts = JSON.parse(q.options||'[]'); } catch {}
+  return `<div class="test-q-block" id="qblock-${q.id}">
+    <div class="q-num">Question ${i+1} of ${testQuestions.length}</div>
+    <div class="q-text">${q.question}</div>
+    ${q.type==='mcq'?`<div class="options">
+      ${opts.map((opt,oi)=>`<div class="option ${selectedAns[q.id]===oi?'selected':''}" onclick="selectOpt(${q.id},${oi},this)">
+        <div class="opt-circle" style="${selectedAns[q.id]===oi?'border-color:var(--accent);color:var(--accent)':''}">${String.fromCharCode(65+oi)}</div>
+        ${opt}
+      </div>`).join('')}
+    </div>`:`<textarea rows="4" style="width:100%;font-family:var(--font)" placeholder="${q.question}" onchange="selectedAns[${q.id}]=this.value">${selectedAns[q.id]||''}</textarea>`}
+  </div>`;
+}
+
+function selectOpt(qId, opt, el) {
+  selectedAns[qId] = opt;
+  el.closest('.options').querySelectorAll('.option').forEach((o,i)=>{
+    o.classList.toggle('selected', i===opt);
+    const circle = o.querySelector('.opt-circle');
+    circle.style.borderColor = i===opt?'var(--accent)':'var(--border2)';
+    circle.style.color       = i===opt?'var(--accent)':'var(--text3)';
+  });
+  // update answered count
+  const countEl = document.querySelector('.timer-bar div:last-child div:last-child');
+  if (countEl) countEl.textContent = `${Object.keys(selectedAns).length}/${testQuestions.length}`;
+}
+
+function startTest() {
+  testStarted = true;
+  timeLeft    = 3600;
+  selectedAns = {};
+  showView('test');
+}
+
+function startTimerTick() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const el   = document.getElementById('timer-display');
+    const fill = document.getElementById('timer-fill');
+    if (el) {
+      const m = String(Math.floor(timeLeft/60)).padStart(2,'0');
+      const s = String(timeLeft%60).padStart(2,'0');
+      el.textContent = `${m}:${s}`;
+      const urgent = timeLeft < 600;
+      el.classList.toggle('urgent', urgent);
+      if (fill) { fill.style.width = (timeLeft/3600*100)+'%'; fill.classList.toggle('urgent', urgent); }
+    }
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitTest(); }
+  }, 1000);
+}
+
+async function submitTest() {
+  if (timerInterval) clearInterval(timerInterval);
+  try {
+    await CandidatesAPI.submitTest(myApp.id, { answers: selectedAns, duration: 3600 - timeLeft, email: myApp.email });
+    myApp.test_done = 1;
+  } catch(e) { /* offline fallback */ }
+  testSubmitted = true;
+  showToast('✅ Assessment submitted!', 'success');
+  showView('test');
+}
+
+// ── INIT ──────────────────────────────────────────────────
+boot().catch(e => {
+  console.error('[PORTAL] boot() failed:', e);
+  document.getElementById('view-area').innerHTML =
+    `<div style="text-align:center;padding:80px 20px;color:#dc2626">
+      <div style="font-size:40px;margin-bottom:16px">⚠️</div>
+      <div style="font-size:16px;font-weight:600">Something went wrong</div>
+      <div style="font-size:13px;color:#9ba3c0;margin-top:12px">${e.message}</div>
+      <button onclick="location.reload()" style="margin-top:20px;padding:10px 24px;background:#4f8ef7;color:#fff;border:none;border-radius:8px;cursor:pointer">↻ Retry</button>
+    </div>`;
+});
+</script>
+</body>
+</html>

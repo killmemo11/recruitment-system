@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow — Email Templates</title>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#11141c;--surface:#181c28;--surface2:#1e2332;--surface3:#252b3d;--border:#2a3042;--border2:#353d52;--text:#e2e6f0;--text2:#9ba3c0;--text3:#636b85;--accent:#4f8ef7;--accent2:#3a6fd8;--green:#2ec97e;--green-bg:#0f2e20;--amber:#f5a623;--amber-bg:#2e1f0a;--red:#f05252;--red-bg:#2e0f0f;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;--r:10px;--r-sm:6px;--shadow:0 4px 24px rgba(0,0,0,.4)}
+html{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+body{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:3px}
+.logo{display:flex;align-items:center;gap:10px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}
+.logo-text{font-size:15px;font-weight:700}.logo-sub{font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.main{padding:24px 28px}
+.topbar{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.topbar h1{font-size:20px;font-weight:600;flex:1}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-outline{background:transparent;color:var(--text2);border:1.5px solid var(--border2)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{opacity:.9}
+.btn-sm{padding:6px 12px;font-size:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px}
+.card-title{font-size:15px;font-weight:600;margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px}
+input,textarea,select{background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:all .15s;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);background:var(--surface3)}
+textarea{resize:vertical;min-height:120px;font-family:var(--mono);font-size:12px;line-height:1.6}
+.form-group{margin-bottom:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tag-btn{padding:4px 10px;background:var(--surface3);border:1px solid var(--border);border-radius:4px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--mono);transition:all .15s}
+.tag-btn:hover{background:var(--accent-bg, rgba(79,142,247,.1));border-color:var(--accent);color:var(--accent)}
+.preview-wrap{background:#fff;border-radius:var(--r-sm);padding:16px;min-height:200px;color:#222;font-size:13px;line-height:1.6;white-space:pre-wrap;font-family:Georgia,serif}
+.tmpl-table{width:100%;border-collapse:collapse}
+.tmpl-table th{padding:10px 14px;text-align:left;font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);font-family:var(--mono)}
+.tmpl-table td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--border)}
+.tmpl-table tr:hover td{background:var(--surface2)}
+.tmpl-table tr:last-child td{border-bottom:none}
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;background:var(--accent-bg,rgba(79,142,247,.1));color:var(--accent)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state div{font-size:36px;margin-bottom:12px}
+.empty-state p{font-size:14px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:680px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:15px;font-weight:600;flex:1}
+.modal-body{padding:22px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">📨</div>
+    <div><div class="logo-text">RecruitFlow</div><div class="logo-sub">Template Editor</div></div>
+  </div>
+  <button class="btn btn-outline" onclick="location.href='/notification-system.html'" style="margin-top:8px">← Back to Notifications</button>
+  <button class="btn btn-primary" onclick="openNewTemplate()" style="margin-top:auto">+ New Template</button>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <h1>📨 Email Templates</h1>
+    <span style="font-size:12px;color:var(--text3)" id="count-label">0 templates</span>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:16px" id="filter-bar">
+    <button class="btn btn-sm filter-btn" data-filter="" style="background:var(--accent);color:#fff" onclick="setFilter('')">All</button>
+    <button class="btn btn-sm filter-btn" data-filter="email" onclick="setFilter('email')">📧 Email</button>
+    <button class="btn btn-sm filter-btn" data-filter="whatsapp" onclick="setFilter('whatsapp')">💬 WhatsApp</button>
+    <button class="btn btn-sm filter-btn" data-filter="sms" onclick="setFilter('sms')">📱 SMS</button>
+  </div>
+  <div id="template-list"><div class="empty-state"><div>📨</div><p>Loading templates...</p></div></div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-title">Edit Template</div><button class="btn btn-outline btn-sm" onclick="closeModalDirect()">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+{% raw %}
+<script>
+const PLACEHOLDERS = ['name','email','phone','position','company','company_domain','date','time','location','interviewer','salary','department','test_link','duration'];
+
+let editingId = null;
+let currentFilter = '';
+
+async function boot() {
+  try {
+    // Check auth first
+    const me = await http.get('/auth/me');
+    if (!me) { location.href = '/login.html'; return; }
+    await loadTemplates();
+  } catch(e) {
+    if (e.message.includes('Unauthorized')) { location.href = '/login.html'; return; }
+    document.getElementById('template-list').innerHTML = `<div class="empty-state"><div>⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+async function loadTemplates() {
+  const resp = await http.get('/templates');
+  const all = Array.isArray(resp) ? resp : (resp.data || resp);
+  const list = currentFilter ? all.filter(t => t.channel === currentFilter) : all;
+  const area = document.getElementById('template-list');
+  document.getElementById('count-label').textContent = `${list.length} / ${all.length} templates`;
+  if (!list.length) {
+    area.innerHTML = `<div class="empty-state"><div>📨</div><p>No templates yet. Click "New Template" to create one.</p></div>`;
+    return;
+  }
+  area.innerHTML = `<table class="tmpl-table">
+    <thead><tr><th>Key</th><th>Channel</th><th>Subject</th><th>Variables</th><th></th></tr></thead>
+    <tbody>${list.map(t => `
+      <tr>
+        <td style="font-family:var(--mono);font-size:12px;color:var(--text2)">${t.key}</td>
+        <td><span class="chip">${t.channel}</span></td>
+        <td>${t.subject}</td>
+        <td style="font-size:11px;color:var(--text3)">${t.variables || '—'}</td>
+        <td style="text-align:right">
+          <button class="btn btn-outline btn-sm" onclick="openEdit(${t.id})">✎ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTemplate(${t.id},'${t.key}')">🗑</button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function setFilter(channel) {
+  currentFilter = channel;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.style.background = b.dataset.filter === channel ? 'var(--accent)' : 'transparent';
+    b.style.color = b.dataset.filter === channel ? '#fff' : 'var(--text2)';
+  });
+  loadTemplates();
+}
+
+function openNewTemplate() {
+  editingId = null;
+  showEditor({key:'', channel:'email', subject:'', body:'', variables:''}, 'New Template');
+}
+
+function openEdit(id) {
+  http.get(`/templates`).then(list => {
+    const all = Array.isArray(list) ? list : (list.data || list);
+    const t = all.find(x => x.id === id);
+    if (!t) { showToast('Template not found','error'); return; }
+    editingId = id;
+    showEditor(t, 'Edit Template');
+  });
+}
+
+function showEditor(t, title) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-group"><label>Template Key</label>
+      <input id="f-key" value="${t.key}" placeholder="e.g. phone_invite" ${editingId ? 'readonly' : ''}/>
+    </div>
+    <div class="form-group"><label>Channel</label>
+      <select id="f-channel">
+        ${['email','whatsapp','sms'].map(c => `<option ${c===t.channel?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="form-group"><label>Known Variables</label>
+        <div class="tags">${PLACEHOLDERS.map(p => `<span class="tag-btn" onclick="insertAt('f-body','{{${p}}}')">{{${p}}}</span>`).join('')}</div>
+      </div>
+      <div class="form-group"><label>Custom Variables (comma separated)</label>
+        <input id="f-vars" value="${t.variables}" placeholder="e.g. custom1, custom2"/>
+      </div>
+    </div>
+    <div class="form-group"><label>Subject</label><input id="f-subject" value="${t.subject}" placeholder="Subject line with {{variables}}"/></div>
+    <div class="form-group"><label>Body <span style="font-weight:400;color:var(--text3)">(HTML supported, use {{variables}})</span></label>
+      <textarea id="f-body" oninput="updatePreview()">${t.body}</textarea>
+    </div>
+    <div class="form-group"><label>Preview</label>
+      <div class="preview-wrap" id="preview-area">${resolvePreview(t.body, t.subject)}</div>
+    </div>`;
+  document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-outline" onclick="closeModalDirect()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveTemplate()">${editingId ? 'Update' : 'Create'} Template</button>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function resolvePreview(body, subject) {
+  let txt = body;
+  const allVars = [...PLACEHOLDERS];
+  txt = txt.replace(/{{(\w+)}}/g, (m, k) => {
+    const names = {name:'Ahmed Mohamed', email:'ahmed@email.com', phone:'01012345678',
+      position:'Software Engineer', company:'RecruitFlow', company_domain:'company.com',
+      date:'2026-07-01', time:'10:00 AM', location:'Cairo Office', interviewer:'HR Manager',
+      salary:'25,000', department:'Technology', test_link:'https://test.example.com', duration:'60 minutes'};
+    return names[k] || m;
+  });
+  return txt;
+}
+
+function updatePreview() {
+  const body = document.getElementById('f-body').value;
+  document.getElementById('preview-area').textContent = resolvePreview(body, '');
+}
+
+function insertAt(id, text) {
+  const ta = document.getElementById(id);
+  if (!ta) return;
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  ta.value = ta.value.substring(0, s) + text + ta.value.substring(e);
+  ta.selectionStart = ta.selectionEnd = s + text.length;
+  ta.focus();
+  updatePreview();
+}
+
+async function saveTemplate() {
+  const key     = document.getElementById('f-key').value.trim();
+  const channel = document.getElementById('f-channel').value;
+  const subject = document.getElementById('f-subject').value.trim();
+  const body    = document.getElementById('f-body').value;
+  const vars    = document.getElementById('f-vars').value.trim();
+  if (!key || !subject || !body) { showToast('Key, subject, and body are required','warning'); return; }
+  try {
+    if (editingId) {
+      await http.put(`/templates/${editingId}`, {key, channel, subject, body, variables: vars});
+      showToast('Template updated','success');
+    } else {
+      await http.post('/templates', {key, channel, subject, body, variables: vars});
+      showToast('Template created','success');
+    }
+    closeModalDirect();
+    await loadTemplates();
+  } catch(e) {
+    showToast(e.message || 'Failed to save template','error');
+  }
+}
+
+async function deleteTemplate(id, key) {
+  if (!confirm(`Delete template "${key}"?`)) return;
+  try {
+    await http.del(`/templates/${id}`);
+    showToast('Template deleted','success');
+    await loadTemplates();
+  } catch(e) {
+    showToast(e.message || 'Failed to delete','error');
+  }
+}
+
+function closeModal(e) { if (e.target === document.getElementById('modal-overlay')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+boot();
+</script>
+{% endraw %}
+</body>
+</html>

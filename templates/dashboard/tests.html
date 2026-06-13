@@ -1,0 +1,194 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}Technical Tests{% endblock %}
+{% block page_subtitle %}Assessment results{% endblock %}
+
+{% block head %}
+<script>
+  let candidates = {{ candidates_json|default('[]')|safe }};
+  let notifications_data = {{ notifs_json|default('[]')|safe }};
+  let jobs = {{ jobs_json|default('[]')|safe }};
+</script>
+{% endblock %}
+{% block page_scripts %}
+<script>updateBadges();</script>
+{% endblock %}
+
+{% block content %}
+{% set tech_cands = candidates | selectattr('technical', 'equalto', 1) | list %}
+<div style="display:grid;grid-template-columns:1fr 380px;gap:20px">
+  <!-- Left: Candidates -->
+  <div>
+    <div class="section-header">
+      <div class="section-title">Technical Candidates</div>
+      <span class="text-faint text-sm">{{ tech_cands|length }} candidates</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Candidate</th><th>Position</th><th>Stage</th><th>Test</th><th>Score</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for c in tech_cands %}
+          <tr>
+            <td><div class="bold">{{ c.name }}</div><div class="text-xs text-faint">{{ c.email }}</div></td>
+            <td>{{ c.job_title }}</td>
+            <td><span class="stage-badge {{ c.stage }}">{{ c.stage | capitalize }}</span></td>
+            <td>
+              {% if c.test_done %}
+                <span class="chip chip-green">✓ Done</span>
+              {% else %}
+                <span class="chip chip-amber">Pending</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if c.test_done %}
+                <span class="mono" style="color:var(--accent);font-weight:600">{{ c.score_tech }}%</span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td><div class="action-btns">
+              <button class="btn btn-ghost btn-sm" onclick="openCandidate({{ c.id }})">View</button>
+              {% if not c.test_done %}
+                <button class="btn btn-primary btn-sm" onclick="openNotificationModal({{ c.id }}, null, 'test')">Send Test</button>
+              {% else %}
+                <button class="btn btn-ghost btn-sm" onclick="openUpdateScore({{ c.id }})">Edit</button>
+              {% endif %}
+            </div></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6"><div class="empty-state"><div class="icon">📝</div><p>No technical candidates</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right: Test Builder -->
+  <div>
+    <div class="section-header">
+      <div class="section-title">📝 Test Builder</div>
+    </div>
+    <!-- Tabs -->
+    <div style="display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:3px;margin-bottom:14px">
+      <div style="flex:1;padding:6px;text-align:center;border-radius:var(--r-sm);cursor:pointer;font-size:12px;font-weight:500;background:var(--surface3);color:var(--text)" id="tb-tech-tab" onclick="switchBuilderTab('tech')">Technical</div>
+      <div style="flex:1;padding:6px;text-align:center;border-radius:var(--r-sm);cursor:pointer;font-size:12px;font-weight:500;color:var(--text3)" id="tb-gen-tab" onclick="switchBuilderTab('general')">General</div>
+    </div>
+
+    <!-- Questions List -->
+    <div id="tb-questions" style="max-height:360px;overflow-y:auto;margin-bottom:14px">
+      <div class="loading">⏳ Loading questions...</div>
+    </div>
+
+    <!-- Add Question Form -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px">
+      <div style="font-size:12px;font-weight:600;margin-bottom:10px;color:var(--text2)">+ Add Question</div>
+      <div class="form-row" style="margin-bottom:10px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Category</label>
+          <select id="nq-cat"><option value="tech">Technical</option><option value="general">General</option></select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Type</label>
+          <select id="nq-type" onchange="toggleOptionsField()">
+            <option value="mcq">Multiple Choice</option>
+            <option value="text">Open Text</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Question Text</label>
+        <textarea id="nq-text" rows="2" placeholder="Enter the question..."></textarea>
+      </div>
+      <div id="nq-options-wrap" style="margin-bottom:10px">
+        <label style="font-size:11px;color:var(--text2);font-weight:600;display:block;margin-bottom:6px">Options (one per line)</label>
+        <textarea id="nq-options" rows="4" placeholder="Option A&#10;Option B&#10;Option C&#10;Option D"></textarea>
+        <div class="form-group" style="margin-top:8px;margin-bottom:0">
+          <label>Correct Answer (0 = first option)</label>
+          <input type="number" id="nq-correct" min="0" max="3" value="0" placeholder="0"/>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%" onclick="addQuestion()">+ Add Question</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function renderQuestionsList(questions, cat) {
+  if (!questions.length) return '<div class="empty-state"><div class="icon">📭</div><p>No questions yet</p></div>';
+  return questions.map((q,i) => {
+    let opts = [];
+    try { opts = JSON.parse(q.options||'[]'); } catch {}
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px;margin-bottom:8px">
+      <div style="display:flex;gap:8px;align-items:flex-start">
+        <span style="font-size:11px;font-family:var(--mono);color:var(--text3);flex-shrink:0;margin-top:2px">Q${i+1}</span>
+        <div style="flex:1">
+          <div style="font-size:12px;font-weight:500;margin-bottom:4px;line-height:1.4">${q.question}</div>
+          ${q.type==='mcq'?`<div style="display:flex;flex-wrap:wrap;gap:4px">
+            ${opts.map((o,oi)=>`<span style="font-size:10px;padding:2px 7px;border-radius:4px;${oi===q.correct?'background:var(--green-bg);color:var(--green)':'background:var(--surface2);color:var(--text3)'}">${String.fromCharCode(65+oi)}) ${o}</span>`).join('')}
+          </div>`:`<span style="font-size:10px;color:var(--purple);font-family:var(--mono)">Open text</span>`}
+        </div>
+        <button onclick="deleteQuestion(${q.id},'${cat}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:13px;padding:2px 4px;flex-shrink:0" title="Delete">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let currentBuilderCat = 'tech';
+async function switchBuilderTab(cat) {
+  currentBuilderCat = cat;
+  document.getElementById('tb-tech-tab').style.background = cat==='tech'?'var(--surface3)':'transparent';
+  document.getElementById('tb-tech-tab').style.color      = cat==='tech'?'var(--text)':'var(--text3)';
+  document.getElementById('tb-gen-tab').style.background  = cat==='general'?'var(--surface3)':'transparent';
+  document.getElementById('tb-gen-tab').style.color       = cat==='general'?'var(--text)':'var(--text3)';
+  
+  // Use fetch directly if http.get is not globally available in this scope
+  const r = await fetch(`/api/questions?category=${cat}`);
+  const data = await r.json();
+  const qs = data.data || [];
+  
+  document.getElementById('tb-questions').innerHTML = renderQuestionsList(qs, cat);
+}
+
+function toggleOptionsField() {
+  const type = document.getElementById('nq-type').value;
+  document.getElementById('nq-options-wrap').style.display = type==='mcq' ? '' : 'none';
+}
+
+async function addQuestion() {
+  const cat   = document.getElementById('nq-cat').value;
+  const type  = document.getElementById('nq-type').value;
+  const text  = document.getElementById('nq-text').value.trim();
+  if (!text) { showToast('Question text required', 'warning'); return; }
+  const body  = { category: cat, type, question: text };
+  if (type === 'mcq') {
+    const opts = document.getElementById('nq-options').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if (opts.length < 2) { showToast('Add at least 2 options', 'warning'); return; }
+    body.options  = opts;
+    body.correct  = parseInt(document.getElementById('nq-correct').value)||0;
+  }
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+  await fetch('/api/questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}) },
+      body: JSON.stringify(body)
+  });
+  
+  document.getElementById('nq-text').value    = '';
+  document.getElementById('nq-options').value = '';
+  showToast('✅ Question added', 'success');
+  await switchBuilderTab(cat);
+}
+
+async function deleteQuestion(id, cat) {
+  if (!confirm('Delete this question?')) return;
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+  await fetch(`/api/questions/${id}`, { method: 'DELETE', headers: { ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}) } });
+  showToast('Question deleted', 'warning');
+  await switchBuilderTab(cat);
+}
+
+// Initial load
+document.addEventListener('DOMContentLoaded', () => switchBuilderTab('tech'));
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+__pycache__
+*.pyc
+*.pyo
+.env
+.git
+.gitignore
+*.db
+scratch
+.claude
+RecruitFlow_Agent_Prompt.md
+startup.bat
+_debug_apply.py
+_fix_pw.py
+_test_csrf.py
+_test_full.py
+_test_login.py
+_test_pw.py

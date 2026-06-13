@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow — Notification System</title>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/templates.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--surface:#14171f;--surface2:#1c202c;--surface3:#232838;
+  --border:#2a2f3e;--border2:#333848;
+  --text:#e8eaf0;--text2:#9ba3b8;--text3:#5c647a;
+  --accent:#4f8ef7;--accent2:#3a6fd8;--accent-bg:rgba(79,142,247,.1);
+  --green:#2ec97e;--green-bg:#0f2e20;
+  --amber:#f5a623;--amber-bg:#2e1f0a;
+  --red:#f05252;--red-bg:#2e0f0f;
+  --purple:#a78bfa;--purple-bg:#1e1530;
+  --teal:#22d3ee;--teal-bg:#0a2530;
+  --whatsapp:#25d366;--whatsapp-bg:#0a2015;
+  --sms:#f5a623;--email:#4f8ef7;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --r:10px;--r-sm:6px;--shadow:0 4px 24px rgba(0,0,0,.4);
+}
+html{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+body{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:260px;min-width:260px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.logo{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-text{font-size:15px;font-weight:600}.logo-sub{font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+
+.sidebar-section{padding:14px 12px 4px;font-size:10px;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;font-family:var(--mono)}
+.tmpl-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-sm);cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;margin:1px 8px;position:relative}
+.tmpl-item:hover{background:var(--surface2);color:var(--text)}
+.tmpl-item.active{background:var(--surface3);color:var(--text)}
+.tmpl-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.tmpl-icon.email{background:var(--accent-bg)}
+.tmpl-icon.whatsapp{background:var(--whatsapp-bg)}
+.tmpl-icon.sms{background:var(--amber-bg)}
+.tmpl-name{font-size:12px;font-weight:500;flex:1}
+.tmpl-type{font-size:10px;font-family:var(--mono);padding:2px 6px;border-radius:4px}
+.tmpl-type.email{background:var(--accent-bg);color:var(--accent)}
+.tmpl-type.whatsapp{background:var(--whatsapp-bg);color:var(--whatsapp)}
+.tmpl-type.sms{background:var(--amber-bg);color:var(--amber)}
+.sidebar-scroll{flex:1;overflow-y:auto;padding-bottom:12px}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:14px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600}.topbar-sub{font-size:12px;color:var(--text3)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--font);transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{filter:brightness(1.1)}
+.btn-whatsapp{background:var(--whatsapp);color:#fff}.btn-whatsapp:hover{filter:brightness(1.1)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid #3a1515}
+
+/* PANELS */
+.panels{flex:1;display:grid;grid-template-columns:1fr 420px;overflow:hidden}
+.editor-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.preview-panel{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+.panel-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;background:var(--surface)}
+.panel-title{font-size:13px;font-weight:600;flex:1}
+.panel-body{flex:1;overflow-y:auto;padding:20px}
+
+/* EDITOR */
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+label{font-size:11px;color:var(--text2);font-weight:600;letter-spacing:.2px;text-transform:uppercase}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border-color .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+select option{background:var(--surface2)}
+textarea{resize:vertical}
+
+.tag-btn{display:inline-flex;align-items:center;gap:4px;background:var(--surface3);border:1px solid var(--border2);color:var(--accent);padding:4px 9px;border-radius:4px;font-size:11px;font-family:var(--mono);cursor:pointer;transition:all .15s;margin:3px}
+.tag-btn:hover{background:var(--accent-bg);border-color:var(--accent)}
+.tags-row{display:flex;flex-wrap:wrap;margin-bottom:14px}
+.section-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-family:var(--mono);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+/* CHANNEL TABS */
+.channel-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px}
+.ch-tab{padding:9px 14px;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;display:flex;align-items:center;gap:6px}
+.ch-tab:hover{color:var(--text2)}
+.ch-tab.active.email{color:var(--email);border-bottom-color:var(--email)}
+.ch-tab.active.whatsapp{color:var(--whatsapp);border-bottom-color:var(--whatsapp)}
+.ch-tab.active.sms{color:var(--sms);border-bottom-color:var(--sms)}
+
+/* EMAIL PREVIEW */
+.email-preview{background:#1a1e2b;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.email-chrome{background:var(--surface2);padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.chrome-dots{display:flex;gap:5px}
+.chrome-dot{width:10px;height:10px;border-radius:50%}
+.email-meta{padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface)}
+.email-meta-row{display:flex;gap-bottom:4px;margin-bottom:5px;font-size:12px}
+.email-meta-label{color:var(--text3);width:50px;flex-shrink:0}
+.email-meta-val{color:var(--text2)}
+.email-body-wrap{padding:18px;background:#1a1e2b;font-size:13px;line-height:1.7;color:var(--text2)}
+.email-rendered{background:#ffffff;border-radius:var(--r-sm);overflow:hidden}
+.email-rendered-header{background:#1a3a7a;padding:24px;text-align:center}
+.email-rendered-header h2{color:#fff;font-size:18px;margin-bottom:4px}
+.email-rendered-header p{color:rgba(255,255,255,.7);font-size:12px}
+.email-rendered-body{padding:24px;color:#1a1a2e;font-size:13px;line-height:1.8}
+.email-rendered-body p{margin-bottom:12px;color:#444}
+.email-rendered-body .highlight{background:#eef2fd;border-left:3px solid #2b5ce6;padding:10px 14px;border-radius:4px;margin:14px 0;color:#1a3a7a;font-weight:500}
+.email-rendered-footer{background:#f7f8fc;padding:16px 24px;text-align:center;font-size:11px;color:#888;border-top:1px solid #e2e6f0}
+
+/* WHATSAPP PREVIEW */
+.wa-preview{background:#0a1628;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.wa-header{background:#075e54;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.wa-avatar{width:36px;height:36px;border-radius:50%;background:#128c7e;display:flex;align-items:center;justify-content:center;font-size:16px}
+.wa-name{color:#fff;font-size:13px;font-weight:600}
+.wa-status{color:rgba(255,255,255,.6);font-size:11px}
+.wa-body{padding:16px;min-height:200px;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+.wa-bubble{background:#1f2c34;border-radius:8px 8px 8px 0;padding:12px 14px;max-width:88%;margin-bottom:8px;position:relative}
+.wa-bubble-text{font-size:13px;color:#e9edef;line-height:1.6;white-space:pre-wrap}
+.wa-bubble-time{font-size:10px;color:rgba(255,255,255,.4);text-align:right;margin-top:6px;font-family:var(--mono)}
+.wa-bubble-check{color:#53bdeb}
+.wa-input-bar{background:#1f2c34;padding:10px 14px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border)}
+.wa-input{flex:1;background:#2a3942;border:none;border-radius:20px;padding:8px 14px;color:var(--text2);font-size:12px;font-family:var(--font);outline:none}
+
+/* SMS PREVIEW */
+.sms-preview{background:#1a1a2e;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.sms-header{background:#2a2a45;padding:14px 16px;text-align:center;border-bottom:1px solid var(--border)}
+.sms-header-name{font-size:14px;font-weight:600;color:var(--text)}
+.sms-header-num{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.sms-body{padding:16px;min-height:160px}
+.sms-bubble{background:#2b5ce6;border-radius:18px 18px 4px 18px;padding:12px 16px;max-width:88%;margin-left:auto;margin-bottom:8px}
+.sms-bubble-text{font-size:13px;color:#fff;line-height:1.6;white-space:pre-wrap}
+.sms-bubble-time{font-size:10px;color:rgba(255,255,255,.5);text-align:right;margin-top:4px}
+.sms-char{font-size:11px;color:var(--text3);text-align:right;padding:8px 16px;font-family:var(--mono)}
+
+/* LOG TABLE */
+.log-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{padding:9px 14px;text-align:left;font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);font-family:var(--mono)}
+td{padding:11px 14px;font-size:12px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.status-dot{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px}
+.status-dot.sent{background:var(--green-bg);color:var(--green)}
+.status-dot.pending{background:var(--amber-bg);color:var(--amber)}
+.status-dot.failed{background:var(--red-bg);color:var(--red)}
+
+/* CHIPS */
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.chip-email{background:var(--accent-bg);color:var(--accent)}
+.chip-whatsapp{background:var(--whatsapp-bg);color:var(--whatsapp)}
+.chip-sms{background:var(--amber-bg);color:var(--amber)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:560px;max-width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:15px;font-weight:600;flex:1}
+.modal-body{padding:22px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:5px;border-radius:var(--r-sm);font-size:15px;transition:all .15s}
+.icon-btn:hover{background:var(--surface2);color:var(--text)}
+
+/* SEND RESULT */
+.send-result{border-radius:var(--r);padding:16px;margin-bottom:12px;display:flex;align-items:flex-start;gap:12px}
+.send-result.success{background:var(--green-bg);border:1px solid rgba(46,201,126,.2)}
+.send-result.pending{background:var(--amber-bg);border:1px solid rgba(245,166,35,.2)}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:var(--surface3);border:1px solid var(--border2);border-radius:var(--r);padding:12px 16px;font-size:13px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);animation:slideIn .2s ease;max-width:320px}
+.toast.success{border-left:3px solid var(--green)}
+.toast.info{border-left:3px solid var(--accent)}
+.toast.warning{border-left:3px solid var(--amber)}
+@keyframes slideIn{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat-mini{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.stat-mini-val{font-size:24px;font-weight:700;letter-spacing:-1px;line-height:1;margin-bottom:4px}
+.stat-mini-label{font-size:11px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+
+.divider{height:1px;background:var(--border);margin:16px 0}
+.text-muted{color:var(--text2)}.text-faint{color:var(--text3)}.mono{font-family:var(--mono)}
+.flex{display:flex}.items-center{align-items:center}.gap-2{gap:8px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR: Template Library -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🔔</div>
+    <div><div class="logo-text">RecruitFlow</div><div class="logo-sub">Notifications</div></div>
+  </div>
+  <div style="padding:8px 12px;border-bottom:1px solid var(--border)">
+    <div style="display:flex;gap:4px;margin-bottom:8px" id="sidebar-filter">
+      <button class="sf-btn" data-channel="" style="flex:1;background:var(--accent);color:#fff;border:none;padding:4px 0;border-radius:4px;font-size:11px;cursor:pointer;font-family:var(--font);font-weight:600" onclick="setSidebarFilter('')">All</button>
+      <button class="sf-btn" data-channel="email" style="flex:1;background:transparent;color:var(--text3);border:1px solid var(--border2);padding:4px 0;border-radius:4px;font-size:11px;cursor:pointer;font-family:var(--font)" onclick="setSidebarFilter('email')">📧 Email</button>
+      <button class="sf-btn" data-channel="whatsapp" style="flex:1;background:transparent;color:var(--text3);border:1px solid var(--border2);padding:4px 0;border-radius:4px;font-size:11px;cursor:pointer;font-family:var(--font)" onclick="setSidebarFilter('whatsapp')">💬 WA</button>
+      <button class="sf-btn" data-channel="sms" style="flex:1;background:transparent;color:var(--text3);border:1px solid var(--border2);padding:4px 0;border-radius:4px;font-size:11px;cursor:pointer;font-family:var(--font)" onclick="setSidebarFilter('sms')">📱 SMS</button>
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:5px 0;font-size:12px" onclick="createNewTemplate()">+ New Template</button>
+  </div>
+  <div class="sidebar-scroll">
+
+    <div class="sidebar-section">📧 Email Templates</div>
+    <div class="tmpl-item active" data-channel="email" onclick="loadTemplate('application_confirm','email',this)">
+      <div class="tmpl-icon email">✅</div>
+      <div style="flex:1"><div class="tmpl-name">Application Received</div><div class="text-faint" style="font-size:10px">Confirmation to candidate</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('phone','email',this)">
+      <div class="tmpl-icon email">📞</div>
+      <div style="flex:1"><div class="tmpl-name">Phone Interview Invite</div><div class="text-faint" style="font-size:10px">Schedule phone call</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('first','email',this)">
+      <div class="tmpl-icon email">🤝</div>
+      <div style="flex:1"><div class="tmpl-name">1st Interview Invite</div><div class="text-faint" style="font-size:10px">Onsite / virtual</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('second','email',this)">
+      <div class="tmpl-icon email">💼</div>
+      <div style="flex:1"><div class="tmpl-name">2nd Interview Invite</div><div class="text-faint" style="font-size:10px">With hiring manager</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('third','email',this)">
+      <div class="tmpl-icon email">👔</div>
+      <div style="flex:1"><div class="tmpl-name">Final Interview Invite</div><div class="text-faint" style="font-size:10px">C-level / leadership</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('test','email',this)">
+      <div class="tmpl-icon email">📝</div>
+      <div style="flex:1"><div class="tmpl-name">Technical Test</div><div class="text-faint" style="font-size:10px">Assessment invitation</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('offer','email',this)">
+      <div class="tmpl-icon email">🎊</div>
+      <div style="flex:1"><div class="tmpl-name">Job Offer Letter</div><div class="text-faint" style="font-size:10px">Official offer email</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('reject','email',this)">
+      <div class="tmpl-icon email">🙏</div>
+      <div style="flex:1"><div class="tmpl-name">Rejection (Polite)</div><div class="text-faint" style="font-size:10px">Application update</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="email" onclick="loadTemplate('reminder','email',this)">
+      <div class="tmpl-icon email">⏰</div>
+      <div style="flex:1"><div class="tmpl-name">Interview Reminder</div><div class="text-faint" style="font-size:10px">Day-before reminder</div></div>
+    </div>
+
+    <div class="sidebar-section" style="margin-top:8px">📱 WhatsApp Templates</div>
+    <div class="tmpl-item" data-channel="whatsapp" onclick="loadTemplate('wa_phone','whatsapp',this)">
+      <div class="tmpl-icon whatsapp">📞</div>
+      <div style="flex:1"><div class="tmpl-name">Phone Interview</div><div class="text-faint" style="font-size:10px">WhatsApp message</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="whatsapp" onclick="loadTemplate('wa_interview','whatsapp',this)">
+      <div class="tmpl-icon whatsapp">🤝</div>
+      <div style="flex:1"><div class="tmpl-name">Interview Invitation</div><div class="text-faint" style="font-size:10px">WhatsApp message</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="whatsapp" onclick="loadTemplate('wa_offer','whatsapp',this)">
+      <div class="tmpl-icon whatsapp">🎉</div>
+      <div style="flex:1"><div class="tmpl-name">Offer Congratulations</div><div class="text-faint" style="font-size:10px">WhatsApp message</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="whatsapp" onclick="loadTemplate('wa_reminder','whatsapp',this)">
+      <div class="tmpl-icon whatsapp">⏰</div>
+      <div style="flex:1"><div class="tmpl-name">Reminder</div><div class="text-faint" style="font-size:10px">WhatsApp message</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="whatsapp" onclick="loadTemplate('wa_test','whatsapp',this)">
+      <div class="tmpl-icon whatsapp">📝</div>
+      <div style="flex:1"><div class="tmpl-name">Technical Test Link</div><div class="text-faint" style="font-size:10px">WhatsApp message</div></div>
+    </div>
+
+    <div class="sidebar-section" style="margin-top:8px">💬 SMS Templates</div>
+    <div class="tmpl-item" data-channel="sms" onclick="loadTemplate('sms_confirm','sms',this)">
+      <div class="tmpl-icon sms">✅</div>
+      <div style="flex:1"><div class="tmpl-name">Application Confirm</div><div class="text-faint" style="font-size:10px">Short SMS</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="sms" onclick="loadTemplate('sms_interview','sms',this)">
+      <div class="tmpl-icon sms">📅</div>
+      <div style="flex:1"><div class="tmpl-name">Interview Scheduled</div><div class="text-faint" style="font-size:10px">Short SMS</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="sms" onclick="loadTemplate('sms_reminder','sms',this)">
+      <div class="tmpl-icon sms">⏰</div>
+      <div style="flex:1"><div class="tmpl-name">Reminder SMS</div><div class="text-faint" style="font-size:10px">Day-before SMS</div></div>
+    </div>
+    <div class="tmpl-item" data-channel="sms" onclick="loadTemplate('sms_offer','sms',this)">
+      <div class="tmpl-icon sms">🎊</div>
+      <div style="flex:1"><div class="tmpl-name">Offer SMS</div><div class="text-faint" style="font-size:10px">Short offer SMS</div></div>
+    </div>
+
+  </div>
+  <div class="sidebar-footer" style="display:flex;flex-direction:column;gap:4px">
+    <button class="btn btn-ghost" style="width:100%" onclick="showLog()">📋 View Send Log</button>
+    <button class="btn btn-outline btn-sm" style="width:100%" onclick="location.href='/email-templates.html'">📨 Manage Templates</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <span class="topbar-title" id="topbar-title">Application Received — Email</span>
+      <span class="topbar-sub" id="topbar-sub"> · Edit & Preview</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="copyText()">📋 Copy</button>
+    <button class="btn btn-ghost btn-sm" onclick="showLog()">📋 Log</button>
+    <button class="btn btn-ghost btn-sm" onclick="deleteCurrentTemplate()">🗑 Delete</button>
+    <button class="btn btn-ghost btn-sm" onclick="testSend()">🧪 Test</button>
+    <button class="btn btn-outline btn-sm" onclick="saveTemplateToDB()">💾 Save</button>
+    <button class="btn btn-primary" onclick="openSendModal()">Send Now →</button>
+  </div>
+
+  <div class="panels">
+    <!-- EDITOR -->
+    <div class="editor-panel">
+      <div class="panel-header">
+        <span class="panel-title">✏️ Editor</span>
+        <div id="channel-badge" class="chip chip-email">EMAIL</div>
+      </div>
+      <div class="panel-body" id="editor-panel"></div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview-panel">
+      <div class="panel-header">
+        <span class="panel-title">👁 Live Preview</span>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-ghost btn-sm" onclick="refreshPreview()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="panel-body" id="preview-panel"></div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL: Send -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Send Notification</div>
+      <button class="icon-btn" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<!-- MODAL: Log -->
+<div class="modal-overlay" id="log-overlay" onclick="closeLogModal(event)">
+  <div class="modal" style="width:700px">
+    <div class="modal-header">
+      <div class="modal-title">📋 Notification Send Log</div>
+      <button class="icon-btn" onclick="document.getElementById('log-overlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="log-body"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>{% raw %}
+// ============================================================
+// TEMPLATE DATA
+// ============================================================
+const CANDIDATES = [
+  {id:1, name:'Ahmed Mostafa',   email:'ahmed@example.com',   phone:'01001234567', job:'Software Engineer'},
+  {id:2, name:'Sara Karim',      email:'sara@example.com',    phone:'01112345678', job:'HR Specialist'},
+  {id:3, name:'Mohamed Ali',     email:'mali@example.com',    phone:'01234567890', job:'IT Manager'},
+  {id:4, name:'Nour Hassan',     email:'nour@example.com',    phone:'01098765432', job:'Financial Analyst'},
+  {id:5, name:'Karim Nabil',     email:'karim@example.com',   phone:'01011223344', job:'Risk Officer'},
+  {id:6, name:'Dina Youssef',    email:'dina@example.com',    phone:'01099887766', job:'Legal Counsel'},
+];
+
+const TEMPLATES = {
+  // ── EMAIL ──────────────────────────────────────────────────
+  application_confirm: {
+    channel:'email',
+    name:'Application Received',
+    subject:'We received your application — {{position}}',
+    body:`Dear {{name}},
+
+Thank you for applying to the position of {{position}} at {{company}}.
+
+We have successfully received your application and our HR team will carefully review your profile within 3 business days.
+
+Your Reference Number: {{ref_number}}
+
+You will be notified at this email address regarding the next steps. In the meantime, feel free to reach out if you have any questions.
+
+We appreciate your interest in joining our team.
+
+Warm regards,
+HR Team
+{{company}}`
+  },
+  phone: {
+    channel:'email',
+    name:'Phone Interview Invite',
+    subject:'Phone Interview Invitation — {{position}}',
+    body:`Dear {{name}},
+
+Congratulations! After reviewing your application for the position of {{position}}, we are pleased to invite you for a phone interview.
+
+Interview Details:
+📅 Date: {{date}}
+⏰ Time: {{time}}
+📞 Our team will call you on: {{phone}}
+
+Please ensure your phone is available at the specified time. If you are unable to attend, kindly reply to this email at least 24 hours in advance.
+
+We look forward to speaking with you.
+
+Best regards,
+HR Team
+{{company}}`
+  },
+  first: {
+    channel:'email',
+    name:'1st Interview Invite',
+    subject:'First Interview Invitation — {{position}}',
+    body:`Dear {{name}},
+
+We are pleased to inform you that you have successfully passed the initial screening for the {{position}} role.
+
+You are invited for a First Interview with our team:
+
+📅 Date: {{date}}
+⏰ Time: {{time}}
+📍 Location: {{location}}
+👤 You will meet: {{interviewer}}
+
+Please bring a copy of your CV and any relevant certifications.
+
+If you have any questions or need to reschedule, please contact us at least 48 hours in advance.
+
+We look forward to meeting you!
+
+Best regards,
+HR Team
+{{company}}`
+  },
+  second: {
+    channel:'email',
+    name:'2nd Interview Invite',
+    subject:'Second Interview Invitation — {{position}}',
+    body:`Dear {{name}},
+
+Congratulations on successfully completing your first interview for the {{position}} position!
+
+We are pleased to invite you for a Second Interview with our hiring team:
+
+📅 Date: {{date}}
+⏰ Time: {{time}}
+📍 Location: {{location}}
+👤 Interviewer: {{interviewer}}
+
+This interview will be a deeper discussion about your experience, technical skills, and how you would approach challenges in this role. It will last approximately 60–90 minutes.
+
+Please confirm your attendance by replying to this email.
+
+Best regards,
+HR Team
+{{company}}`
+  },
+  third: {
+    channel:'email',
+    name:'Final Interview Invite',
+    subject:'Final Interview Invitation — {{position}}',
+    body:`Dear {{name}},
+
+We are delighted to inform you that you have progressed to the final stage of our selection process for the {{position}} role.
+
+You are invited for a Final Interview with our Senior Leadership Team:
+
+📅 Date: {{date}}
+⏰ Time: {{time}}
+📍 Location: {{location}}
+👤 Panel: {{interviewer}}
+
+This is the last stage of our hiring process. The interview will cover strategic thinking, leadership, and cultural fit. Duration: approximately 45–60 minutes.
+
+Please confirm your attendance at your earliest convenience.
+
+Congratulations on reaching this stage — we are very impressed with your profile!
+
+Best regards,
+HR Team
+{{company}}`
+  },
+  test: {
+    channel:'email',
+    name:'Technical Test',
+    subject:'Technical Assessment — {{position}}',
+    body:`Dear {{name}},
+
+As part of our hiring process for the {{position}} role, we would like you to complete a Technical Assessment.
+
+Assessment Details:
+🔗 Test Link: {{test_link}}
+⏱ Duration: {{duration}}
+📅 Deadline: {{date}}
+
+Instructions:
+• Ensure you have a stable internet connection before starting.
+• The test must be completed in one session.
+• Do not refresh the page or close the browser during the test.
+• Your answers will be auto-saved.
+
+If you have any technical issues, please email us immediately at hr@{{company_domain}}
+
+Good luck! We look forward to reviewing your results.
+
+Best regards,
+HR Team
+{{company}}`
+  },
+  offer: {
+    channel:'email',
+    name:'Job Offer Letter',
+    subject:'Official Job Offer — {{position}} at {{company}}',
+    body:`Dear {{name}},
+
+On behalf of the entire team at {{company}}, we are thrilled to extend to you an official offer for the position of {{position}}.
+
+Offer Details:
+💼 Position: {{position}}
+🏢 Department: {{department}}
+📅 Start Date: {{date}}
+💰 Monthly Gross Salary: EGP {{salary}}
+📋 Contract Type: Full-Time, Permanent
+
+Benefits Package:
+• Annual performance bonus
+• Health insurance (employee + family)
+• Transportation allowance
+• 21 days annual leave
+
+The formal offer letter is attached to this email as a PDF. Please review it carefully and confirm your acceptance by replying to this email or signing and returning the attached document within 5 business days.
+
+We are excited to welcome you to the team!
+
+Warm regards,
+HR Team
+{{company}}`
+  },
+  reject: {
+    channel:'email',
+    name:'Rejection (Polite)',
+    subject:'Update on Your Application — {{position}}',
+    body:`Dear {{name}},
+
+Thank you sincerely for your interest in the {{position}} position at {{company}} and for taking the time to go through our selection process.
+
+After careful consideration of all candidates, we have decided to move forward with another applicant whose profile more closely matches our current requirements.
+
+This was a very competitive process, and we were impressed by your experience and qualifications. We encourage you to apply for future positions that match your profile, and we will keep your CV on file for 6 months.
+
+We wish you all the best in your career journey.
+
+Kind regards,
+HR Team
+{{company}}`
+  },
+  reminder: {
+    channel:'email',
+    name:'Interview Reminder',
+    subject:'Reminder: Your Interview Tomorrow — {{position}}',
+    body:`Dear {{name}},
+
+This is a friendly reminder that your interview for the {{position}} position is scheduled for tomorrow.
+
+Interview Details:
+📅 Date: {{date}}
+⏰ Time: {{time}}
+📍 Location: {{location}}
+
+A few tips for tomorrow:
+✓ Arrive 10 minutes early
+✓ Bring a printed copy of your CV
+✓ Prepare questions to ask the panel
+
+We look forward to seeing you tomorrow. If you have any last-minute questions, please don't hesitate to reach out.
+
+Best regards,
+HR Team
+{{company}}`
+  },
+
+  // ── WHATSAPP ───────────────────────────────────────────────
+  wa_phone: {
+    channel:'whatsapp',
+    name:'Phone Interview – WA',
+    body:`Hello {{name}} 👋
+
+We're reaching out from *{{company}} – HR Team*.
+
+We've reviewed your application for *{{position}}* and we'd love to schedule a phone interview with you!
+
+📅 *Date:* {{date}}
+⏰ *Time:* {{time}}
+📞 We'll call you on this number.
+
+Please reply *CONFIRM* to confirm or let us know if you need to reschedule.
+
+Looking forward to speaking with you! 😊`
+  },
+  wa_interview: {
+    channel:'whatsapp',
+    name:'Interview Invite – WA',
+    body:`Hello {{name}} 👋
+
+Great news from *{{company}} – HR Team*! 🎉
+
+You've been selected for a *{{stage}} Interview* for the *{{position}}* role.
+
+📅 *Date:* {{date}}
+⏰ *Time:* {{time}}
+📍 *Location:* {{location}}
+
+Please reply to confirm your attendance. Full details have also been sent to your email.
+
+We look forward to meeting you! 🤝`
+  },
+  wa_offer: {
+    channel:'whatsapp',
+    name:'Offer Congratulations – WA',
+    body:`Hello {{name}} 🎊
+
+Congratulations from *{{company}}*! 
+
+We are absolutely thrilled to offer you the position of *{{position}}*! 🎉
+
+Please check your email for the official offer letter and detailed terms.
+
+We look forward to welcoming you to the team! 🙌
+
+— HR Team, {{company}}`
+  },
+  wa_reminder: {
+    channel:'whatsapp',
+    name:'Reminder – WA',
+    body:`Hello {{name}} 👋
+
+Just a quick reminder from *{{company}} – HR Team*:
+
+Your *{{stage}} Interview* for *{{position}}* is tomorrow!
+
+📅 *{{date}}* at *{{time}}*
+📍 {{location}}
+
+See you then! 😊 Reply if you have any questions.`
+  },
+  wa_test: {
+    channel:'whatsapp',
+    name:'Technical Test – WA',
+    body:`Hello {{name}} 👋
+
+This is *{{company}} – HR Team*.
+
+Your *Technical Assessment* for the *{{position}}* role is ready:
+
+🔗 *Test Link:* {{test_link}}
+⏱ *Duration:* {{duration}}
+📅 *Deadline:* {{date}}
+
+Good luck! 💪 Feel free to reach out if you face any issues.`
+  },
+
+  // ── SMS ────────────────────────────────────────────────────
+  sms_confirm: {
+    channel:'sms',
+    name:'Application Confirm – SMS',
+    body:`{{company}}: Hi {{name}}, your application for {{position}} has been received. Ref: {{ref_number}}. We'll contact you within 3 business days.`
+  },
+  sms_interview: {
+    channel:'sms',
+    name:'Interview Scheduled – SMS',
+    body:`{{company}} HR: Hi {{name}}, your {{stage}} Interview for {{position}} is on {{date}} at {{time}} - {{location}}. Reply CONFIRM or call us to reschedule.`
+  },
+  sms_reminder: {
+    channel:'sms',
+    name:'Reminder – SMS',
+    body:`{{company}} HR: Reminder - {{name}}, your interview for {{position}} is TOMORROW {{date}} at {{time}}. Location: {{location}}. Questions? Call HR.`
+  },
+  sms_offer: {
+    channel:'sms',
+    name:'Offer – SMS',
+    body:`{{company}}: Congratulations {{name}}! We're pleased to offer you the {{position}} role. Check your email for the official offer letter. Welcome to the team!`
+  },
+};
+
+// ── SEND LOG ──────────────────────────────────────────────────
+let sendLog = [
+  {id:1, candidate:'Ahmed Mostafa', channel:'email',    template:'Application Received', time:'2025-05-27 09:30', status:'sent'},
+  {id:2, candidate:'Sara Karim',    channel:'email',    template:'Phone Interview Invite', time:'2025-05-25 10:00', status:'sent'},
+  {id:3, candidate:'Mohamed Ali',   channel:'sms',      template:'Interview Scheduled', time:'2025-05-25 10:01', status:'sent'},
+  {id:4, candidate:'Mohamed Ali',   channel:'whatsapp', template:'Interview Invite', time:'2025-05-25 10:02', status:'sent'},
+  {id:5, candidate:'Nour Hassan',   channel:'email',    template:'2nd Interview Invite', time:'2025-05-26 11:00', status:'sent'},
+  {id:6, candidate:'Dina Youssef',  channel:'email',    template:'Job Offer Letter', time:'2025-05-24 14:00', status:'sent'},
+  {id:7, candidate:'Karim Nabil',   channel:'email',    template:'Final Interview Invite', time:'2025-05-23 16:00', status:'pending'},
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+let currentTemplateKey = 'application_confirm';
+let currentChannel = 'email';
+let fieldValues = {
+  name:'Ahmed Mostafa', position:'Software Engineer', company:'Export Credit Guarantee (EGE)',
+  company_domain:'ege.com.eg', date:'June 5, 2025', time:'10:00 AM',
+  location:'EGE Head Office, Cairo', interviewer:'HR Manager & Hiring Manager',
+  phone:'01001234567', ref_number:'APP-2025-001', test_link:'https://test.ege.com.eg/assess/001',
+  duration:'60 minutes', department:'Technology', salary:'25,000',
+  stage:'First', email:'ahmed@example.com'
+};
+
+// DB-backed templates fetched from server (override for hardcoded TEMPLATES)
+let dbTemplates = {};
+let sidebarFilter = '';
+let isNewTemplate = false;
+let hrEmail = '';
+
+async function loadDBTemplates(){
+  try {
+    const resp = await http.get('/templates');
+    const list = Array.isArray(resp) ? resp : (resp.data || []);
+    dbTemplates = {};
+    list.forEach(t => { dbTemplates[t.key] = t; });
+  } catch(e){
+    console.warn('Could not load DB templates:', e.message);
+  }
+}
+
+function setSidebarFilter(channel){
+  sidebarFilter = channel;
+  document.querySelectorAll('.sf-btn').forEach(b => {
+    const active = b.dataset.channel === channel;
+    b.style.background = active ? 'var(--accent)' : 'transparent';
+    b.style.color = active ? '#fff' : 'var(--text3)';
+    b.style.border = active ? 'none' : '1px solid var(--border2)';
+  });
+  document.querySelectorAll('.tmpl-item').forEach(el => {
+    el.style.display = (!channel || el.dataset.channel === channel) ? '' : 'none';
+  });
+  document.querySelectorAll('.sidebar-section').forEach(el => {
+    const txt = el.textContent.toLowerCase();
+    if (!channel) { el.style.display = ''; return; }
+    const names = {email:'email', whatsapp:'whatsapp', sms:'sms'};
+    el.style.display = txt.includes(names[channel]||'') ? '' : 'none';
+  });
+}
+
+// ── LOAD TEMPLATE ─────────────────────────────────────────────
+function loadTemplate(key, channel, el){
+  if (key === 'new') return;
+  currentTemplateKey = key;
+  currentChannel = channel;
+  isNewTemplate = false;
+  document.querySelectorAll('.tmpl-item').forEach(i=>i.classList.remove('active'));
+  if (el) el.classList.add('active');
+  // Prefer DB template, fall back to hardcoded
+  const t = dbTemplates[key] || TEMPLATES[key];
+  if (!t) { showToast('Template not found','error'); return; }
+  document.getElementById('topbar-title').textContent = t.name + ' — ' + channel.toUpperCase();
+  const badge = document.getElementById('channel-badge');
+  badge.className = 'chip chip-'+channel;
+  badge.textContent = channel.toUpperCase();
+  renderEditor();
+  renderPreview();
+}
+
+function createNewTemplate(){
+  isNewTemplate = true;
+  currentTemplateKey = '';
+  currentChannel = 'email';
+  document.querySelectorAll('.tmpl-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('topbar-title').textContent = 'New Template';
+  const badge = document.getElementById('channel-badge');
+  badge.className = 'chip chip-email';
+  badge.textContent = 'EMAIL';
+  renderEditor();
+  renderPreview();
+}
+
+// ── RENDER EDITOR ─────────────────────────────────────────────
+function getCurrentTemplate(){
+  if (isNewTemplate) return {channel:currentChannel, key:'', subject:'', body:'', name:'New Template'};
+  return dbTemplates[currentTemplateKey] || TEMPLATES[currentTemplateKey];
+}
+
+function renderEditor(){
+  const t = getCurrentTemplate();
+  const isEmail = currentChannel==='email';
+  const isSMS   = currentChannel==='sms';
+  const allText = (t.subject||'')+(t.body||'');
+  const placeholders = [...new Set([...allText.matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]))];
+
+  let html = `
+  <div class="form-row">
+    <div class="form-group">
+      <label>Template Key</label>
+      <input id="ed-key" value="${isNewTemplate?'':currentTemplateKey}" placeholder="e.g. new_custom_template" ${(!isNewTemplate && currentTemplateKey)?'readonly':''}/>
+    </div>
+    <div class="form-group">
+      <label>Channel</label>
+      <select id="ed-channel" onchange="editorChannelChange(this.value)">
+        ${['email','whatsapp','sms'].map(c => `<option value="${c}" ${c===currentChannel?'selected':''}>${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Custom Variables <span style="font-weight:400;color:var(--text3)">(comma separated)</span></label>
+    <input id="ed-vars" value="${t.variables||''}" placeholder="e.g. custom1, custom2"/>
+  </div>
+  <div class="divider"></div>
+  <div class="section-label">Recipient</div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>Candidate</label>
+      <select id="ed-candidate" onchange="autofillCandidate(this.value)">
+        <option value="">— Manual entry —</option>
+        ${CANDIDATES.map(c=>`<option value="${c.id}">${c.name} — ${c.job}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>${isEmail?'Email':'Phone Number'}</label>
+      <input id="ed-contact" value="${isEmail?fieldValues.email:fieldValues.phone}" onchange="fieldValues['${isEmail?'email':'phone'}']=this.value"/>
+    </div>
+  </div>`;
+
+  if(isEmail){
+    html += `<div class="form-group"><label>Subject Line</label>
+      <input id="ed-subject" value="${t.subject||''}" oninput="updateSubject(this.value)"/>
+    </div>`;
+  }
+
+  html += `<div class="section-label" style="margin-top:16px">Dynamic Fields</div>
+  <div class="tags-row">
+    ${placeholders.map(p=>`<span class="tag-btn" onclick="insertTag('{{${p}}}')" title="Click to insert">{{${p}}}</span>`).join('')}
+  </div>
+  <div class="section-label">Fill Placeholders</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+    ${placeholders.map(p=>`<div class="form-group" style="margin-bottom:0">
+      <label>${p.replace(/_/g,' ')}</label>
+      <input value="${fieldValues[p]||''}" oninput="fieldValues['${p}']=this.value;refreshPreview()" placeholder="{{${p}}}"/>
+    </div>`).join('')}
+  </div>
+  <div class="section-label">Message Body</div>
+  <textarea id="ed-body" rows="${isSMS?4:14}" oninput="refreshPreview()">${t.body||''}</textarea>
+  `;
+
+  document.getElementById('editor-panel').innerHTML = html;
+}
+
+function editorChannelChange(ch){
+  currentChannel = ch;
+  const badge = document.getElementById('channel-badge');
+  badge.className = 'chip chip-'+ch;
+  badge.textContent = ch.toUpperCase();
+  renderEditor();
+  renderPreview();
+}
+
+function autofillCandidate(id){
+  if(!id) return;
+  const c = CANDIDATES.find(x=>x.id==id);
+  if(!c) return;
+  fieldValues.candidate_id = c.id;
+  fieldValues.name = c.name;
+  fieldValues.position = c.job;
+  fieldValues.email = c.email;
+  fieldValues.phone = c.phone;
+  renderEditor();
+  refreshPreview();
+  // refocus candidate dropdown
+  setTimeout(()=>{const el=document.getElementById('ed-candidate');if(el)el.value=id;},10);
+}
+
+function updateSubject(v){
+  getCurrentTemplate().subject = v;
+  refreshPreview();
+}
+
+function insertTag(tag){
+  const ta = document.getElementById('ed-body');
+  if(!ta) return;
+  const s=ta.selectionStart, e=ta.selectionEnd;
+  ta.value = ta.value.substring(0,s)+tag+ta.value.substring(e);
+  ta.selectionStart=ta.selectionEnd=s+tag.length;
+  ta.focus();
+  refreshPreview();
+}
+
+// ── RENDER PREVIEW ────────────────────────────────────────────
+function refreshPreview(){renderPreview();}
+
+function resolveBody(){
+  const ta = document.getElementById('ed-body');
+  let txt = ta ? ta.value : (getCurrentTemplate().body||'');
+  Object.entries(fieldValues).forEach(([k,v])=>{
+    txt = txt.replaceAll('{{'+k+'}}', v||('{{'+k+'}}'));
+  });
+  return txt;
+}
+function resolveSubject(){
+  const inp = document.getElementById('ed-subject');
+  let txt = inp ? inp.value : (getCurrentTemplate().subject||'');
+  Object.entries(fieldValues).forEach(([k,v])=>{
+    txt = txt.replaceAll('{{'+k+'}}', v||('{{'+k+'}}'));
+  });
+  return txt;
+}
+
+function renderPreview(){
+  const ch = currentChannel;
+  const body = resolveBody();
+  let html = '';
+  if(ch==='email')     html = renderEmailPreview(body);
+  if(ch==='whatsapp')  html = renderWAPreview(body);
+  if(ch==='sms')       html = renderSMSPreview(body);
+  document.getElementById('preview-panel').innerHTML = html;
+}
+
+function renderEmailPreview(body){
+  const subject = resolveSubject();
+  const lines = body.split('\n');
+  // Convert body to HTML paragraphs, detect list-like lines
+  let rendered = '';
+  lines.forEach(l=>{
+    l = l.trim();
+    if(!l){rendered+='<br/>';return;}
+    if(l.startsWith('•')||l.startsWith('-')){rendered+=`<div style="display:flex;gap:8px;margin:3px 0"><span>•</span><span>${l.replace(/^[•\-]\s*/,'')}</span></div>`;return;}
+    if(l.match(/^(📅|⏰|📍|👤|📞|🔗|⏱|💼|💰|📋|✓|💡)/)){rendered+=`<div class="highlight">${l}</div>`;return;}
+    rendered+=`<p>${l}</p>`;
+  });
+  return `<div class="email-preview">
+    <div class="email-chrome">
+      <div class="chrome-dots">
+        <div class="chrome-dot" style="background:#f05252"></div>
+        <div class="chrome-dot" style="background:#f5a623"></div>
+        <div class="chrome-dot" style="background:#2ec97e"></div>
+      </div>
+      <div style="flex:1;background:var(--surface3);border-radius:4px;height:18px;margin:0 8px"></div>
+    </div>
+    <div class="email-meta">
+      <div class="email-meta-row"><span class="email-meta-label">From:</span><span class="email-meta-val">HR Team &lt;hr@${fieldValues.company_domain||'company.com'}&gt;</span></div>
+      <div class="email-meta-row"><span class="email-meta-label">To:</span><span class="email-meta-val">${fieldValues.name||'Candidate'} &lt;${fieldValues.email||'candidate@email.com'}&gt;</span></div>
+      <div class="email-meta-row"><span class="email-meta-label">Subject:</span><span class="email-meta-val" style="font-weight:600;color:var(--text)">${subject}</span></div>
+    </div>
+    <div class="email-body-wrap">
+      <div class="email-rendered">
+        <div class="email-rendered-header">
+          <h2>${fieldValues.company||'Your Company'}</h2>
+          <p>Human Resources Department</p>
+        </div>
+        <div class="email-rendered-body">${rendered}</div>
+        <div class="email-rendered-footer">
+          This email was sent by ${fieldValues.company||'Your Company'} HR Team.<br/>
+          Please do not reply directly to this email.
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderWAPreview(body){
+  const time = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  return `<div class="wa-preview">
+    <div class="wa-header">
+      <div class="wa-avatar">🏢</div>
+      <div>
+        <div class="wa-name">${fieldValues.company||'Company HR'}</div>
+        <div class="wa-status">HR Team · Official</div>
+      </div>
+    </div>
+    <div class="wa-body" style="padding:16px">
+      <div class="wa-bubble">
+        <div class="wa-bubble-text">${formatWA(body)}</div>
+        <div class="wa-bubble-time">${time} <span class="wa-bubble-check">✓✓</span></div>
+      </div>
+    </div>
+    <div class="wa-input-bar">
+      <input class="wa-input" placeholder="Type a message" readonly/>
+      <span style="color:var(--whatsapp);font-size:20px">📎</span>
+      <span style="color:var(--whatsapp);font-size:20px">🎤</span>
+    </div>
+  </div>`;
+}
+
+function formatWA(txt){
+  // Bold *text* → <b>text</b>
+  txt = txt.replace(/\*(.*?)\*/g,'<b>$1</b>');
+  txt = txt.replace(/\n/g,'<br/>');
+  return txt;
+}
+
+function renderSMSPreview(body){
+  const chars = body.length;
+  const msgs = Math.ceil(chars/160);
+  return `<div class="sms-preview">
+    <div class="sms-header">
+      <div class="sms-header-name">${fieldValues.company||'Company'} HR</div>
+      <div class="sms-header-num">+2 ${fieldValues.phone||'010xxxxxxxx'}</div>
+    </div>
+    <div class="sms-body">
+      <div class="sms-bubble">
+        <div class="sms-bubble-text">${body}</div>
+        <div class="sms-bubble-time">Sent · ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+    </div>
+    <div class="sms-char">${chars} chars · ${msgs} SMS message${msgs>1?'s':''}</div>
+  </div>`;
+}
+
+// ── SAVE TO DB ────────────────────────────────────────────────
+async function saveTemplateToDB(){
+  const key = document.getElementById('ed-key')?.value.trim() || currentTemplateKey;
+  if (!key) { showToast('Template key is required','warning'); return; }
+  const channel = document.getElementById('ed-channel')?.value || currentChannel;
+  const subject = document.getElementById('ed-subject')?.value || '';
+  const body = document.getElementById('ed-body')?.value || '';
+  const vars = document.getElementById('ed-vars')?.value || '';
+  if (!subject || !body) { showToast('Subject and body are required','warning'); return; }
+  const existing = dbTemplates[key];
+  try {
+    if (existing) {
+      await http.put(`/templates/${existing.id}`, {key, channel, subject, body, variables: vars});
+      showToast('✅ Template updated','success');
+    } else {
+      await http.post('/templates', {key, channel, subject, body, variables: vars});
+      showToast('✅ Template created','success');
+    }
+    await loadDBTemplates();
+    // Reload the template from sidebar if it exists, else select it
+    if (!isNewTemplate) {
+      const el = document.querySelector(`.tmpl-item[data-channel="${channel}"]`);
+      if (el) loadTemplate(key, channel, el);
+    }
+    isNewTemplate = false;
+  } catch(e){
+    showToast('⚠️ ' + e.message,'error');
+  }
+}
+
+// ── DELETE ─────────────────────────────────────────────────────
+async function deleteCurrentTemplate(){
+  if (isNewTemplate) { showToast('Nothing to delete','info'); return; }
+  const existing = dbTemplates[currentTemplateKey];
+  if (!existing) { showToast('Template not saved in DB yet','warning'); return; }
+  if (!confirm(`Delete template "${currentTemplateKey}"?`)) return;
+  try {
+    await http.del(`/templates/${existing.id}`);
+    await loadDBTemplates();
+    showToast('🗑 Template deleted','success');
+    const first = document.querySelector('.tmpl-item:not([style*="none"])');
+    if (first) first.click();
+  } catch(e){
+    showToast('⚠️ ' + e.message,'error');
+  }
+}
+
+// ── TEST SEND ──────────────────────────────────────────────────
+async function testSend(){
+  const body = resolveBody();
+  const subject = resolveSubject();
+  if (!hrEmail) { showToast('⚠️ Could not determine your email. Try refreshing.','warning'); return; }
+  if (!body) { showToast('⚠️ Nothing to send','warning'); return; }
+  try {
+    await http.post('/notifications/test-send', {
+      to_email: hrEmail,
+      subject: subject || 'RecruitFlow — Test',
+      body: body
+    });
+    showToast(`🧪 Test email sent to ${hrEmail}`,'success');
+  } catch(e){
+    showToast('⚠️ ' + e.message,'error');
+  }
+}
+
+// ── SEND MODAL
+function openSendModal(){
+  const t = getCurrentTemplate();
+  const ch = currentChannel;
+  document.getElementById('modal-title').textContent = `Send: ${t.name}`;
+  document.getElementById('modal-body').innerHTML = `
+  <div class="send-result pending" style="margin-bottom:16px">
+    <span style="font-size:20px">📤</span>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:var(--amber);margin-bottom:2px">Ready to Send</div>
+      <div style="font-size:12px;color:var(--text2)">Review details below before sending.</div>
+    </div>
+  </div>
+  <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:14px">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+      <span class="text-muted" style="font-size:12px">Channel</span>
+      <span class="chip chip-${ch}">${ch.toUpperCase()}</span>
+    </div>
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+      <span class="text-muted" style="font-size:12px">Recipient</span>
+      <span style="font-size:12px;font-weight:600">${fieldValues.name||'—'}</span>
+    </div>
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+      <span class="text-muted" style="font-size:12px">${ch==='email'?'Email':'Phone'}</span>
+      <span style="font-size:12px;font-family:var(--mono)">${ch==='email'?fieldValues.email:fieldValues.phone}</span>
+    </div>
+    ${ch==='email'?`<div style="padding:12px 14px;display:flex;justify-content:space-between">
+      <span class="text-muted" style="font-size:12px">Subject</span>
+      <span style="font-size:12px;font-weight:600;max-width:260px;text-align:right">${resolveSubject()}</span>
+    </div>`:''}
+  </div>
+  ${ch==='whatsapp'?`<div class="send-result pending" style="margin-bottom:0;background:var(--surface2)">
+    <span>📱</span>
+    <div style="font-size:12px;color:var(--text2)">WhatsApp messages are sent manually. The message text will be copied to your clipboard so you can paste it into WhatsApp Web or the mobile app.</div>
+  </div>`:''}
+  ${ch==='sms'?`<div class="send-result pending" style="margin-bottom:0;background:var(--surface2)">
+    <span>💬</span>
+    <div style="font-size:12px;color:var(--text2)">SMS is sent via your provider (e.g. Vodafone Business, Orange API). The message text will be copied to your clipboard.</div>
+  </div>`:''}`;
+
+  document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeModalDirect()">Cancel</button>
+    ${ch==='email'?`<button class="btn btn-primary" onclick="confirmSend()">📧 Send Email</button>`:''}
+    ${ch==='whatsapp'?`<button class="btn btn-whatsapp" onclick="confirmSend()">📱 Copy & Open WhatsApp</button>`:''}
+    ${ch==='sms'?`<button class="btn btn-green" onclick="confirmSend()">💬 Copy SMS Text</button>`:''}`;
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+async function confirmSend(){
+  const ch = currentChannel;
+  const body = resolveBody();
+  const subject = resolveSubject();
+  const t = getCurrentTemplate();
+  // Copy to clipboard
+  navigator.clipboard?.writeText(body).catch(()=>{});
+  // Send via backend API
+  try {
+    if (fieldValues.candidate_id) {
+      await NotifAPI.send({
+        candidate_id: fieldValues.candidate_id,
+        channel: ch,
+        title: subject || t.name,
+        body: body,
+        sent: true
+      });
+    }
+  } catch(e) {
+    showToast('⚠️ API error: ' + e.message, 'warning');
+  }
+  // Log entry
+  sendLog.unshift({
+    id:sendLog.length+1,
+    candidate:fieldValues.name||'Unknown',
+    channel:ch,
+    template:t.name,
+    time:new Date().toLocaleString('sv').substring(0,16),
+    status:'sent'
+  });
+  closeModalDirect();
+  let msg = '';
+  if(ch==='email') msg = `📧 Email sent to ${fieldValues.name}`;
+  if(ch==='whatsapp') msg = `📱 WhatsApp text copied! Paste into WhatsApp for ${fieldValues.name}`;
+  if(ch==='sms') msg = `💬 SMS text copied! Send via your SMS provider`;
+  showToast(msg,'success');
+  if(ch==='whatsapp'){
+    const encoded = encodeURIComponent(body);
+    const num = fieldValues.phone.replace(/^0/,'2');
+    window.open(`https://wa.me/${num}?text=${encoded}`,'_blank');
+  }
+}
+
+function copyText(){
+  const body = resolveBody();
+  navigator.clipboard?.writeText(body).catch(()=>{});
+  showToast('📋 Message text copied to clipboard','info');
+}
+
+// ── LOG MODAL ─────────────────────────────────────────────────
+function showLog(){
+  const sent = sendLog.filter(l=>l.status==='sent').length;
+  const pending = sendLog.filter(l=>l.status==='pending').length;
+  const byChannel = {email:0,whatsapp:0,sms:0};
+  sendLog.forEach(l=>byChannel[l.channel]=(byChannel[l.channel]||0)+1);
+  document.getElementById('log-body').innerHTML = `
+  <div class="stats-row">
+    <div class="stat-mini"><div class="stat-mini-val">${sendLog.length}</div><div class="stat-mini-label">Total Sent</div></div>
+    <div class="stat-mini"><div class="stat-mini-val" style="color:var(--accent)">${byChannel.email}</div><div class="stat-mini-label">Emails</div></div>
+    <div class="stat-mini"><div class="stat-mini-val" style="color:var(--whatsapp)">${byChannel.whatsapp}</div><div class="stat-mini-label">WhatsApp</div></div>
+    <div class="stat-mini"><div class="stat-mini-val" style="color:var(--amber)">${byChannel.sms}</div><div class="stat-mini-label">SMS</div></div>
+  </div>
+  <div class="log-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Candidate</th><th>Channel</th><th>Template</th><th>Time</th><th>Status</th></tr></thead>
+      <tbody>
+        ${sendLog.map(l=>`<tr>
+          <td class="mono text-faint">${l.id}</td>
+          <td style="font-weight:500">${l.candidate}</td>
+          <td><span class="chip chip-${l.channel}">${l.channel.toUpperCase()}</span></td>
+          <td class="text-muted">${l.template}</td>
+          <td class="mono text-faint" style="font-size:11px">${l.time}</td>
+          <td><span class="status-dot ${l.status}">${l.status==='sent'?'✓ Sent':l.status==='pending'?'⏳ Pending':'✗ Failed'}</span></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+  document.getElementById('log-overlay').classList.add('open');
+}
+
+// ── MODAL HELPERS ─────────────────────────────────────────────
+function closeModal(e){if(e.target===document.getElementById('modal-overlay'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('modal-overlay').classList.remove('open');}
+function closeLogModal(e){if(e.target===document.getElementById('log-overlay'))document.getElementById('log-overlay').classList.remove('open');}
+
+// ── INIT ──────────────────────────────────────────────────────
+(async () => {
+  await loadDBTemplates();
+  try {
+    const me = await http.get('/auth/me');
+    if (me && me.email) hrEmail = me.email;
+  } catch(e) { console.warn('Could not load HR email:', e.message); }
+  const first = document.querySelector('.tmpl-item');
+  if (first) loadTemplate('application_confirm','email', first);
+})();
+{% endraw %}</script>
+</body>
+</html>

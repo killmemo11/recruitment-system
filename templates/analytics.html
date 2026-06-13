@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow — Analytics</title>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--surface:#14171f;--surface2:#1c202c;--surface3:#232838;
+  --border:#2a2f3e;--border2:#333848;--text:#e8eaf0;--text2:#9ba3b8;--text3:#5c647a;
+  --accent:#4f8ef7;--accent2:#3a6fd8;--accent-bg:rgba(79,142,247,.12);
+  --green:#2ec97e;--green-bg:#0f2e20;--amber:#f5a623;--amber-bg:#2e1f0a;
+  --red:#f05252;--red-bg:#2e0f0f;--purple:#a78bfa;--purple-bg:#1e1530;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;--r:10px;--r-sm:6px;
+}
+html{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+body{max-width:1280px;margin:0 auto;padding:0 20px 60px}
+.topbar{display:flex;align-items:center;padding:16px 0;border-bottom:1px solid var(--border);margin-bottom:24px;gap:14px;flex-wrap:wrap}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-text{font-size:15px;font-weight:600}.page-title{font-size:18px;font-weight:700;letter-spacing:-.4px}
+.page-sub{font-size:12px;color:var(--text3)}.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--font);transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-sm{padding:5px 11px;font-size:12px}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card.blue::before{background:var(--accent)}.kpi-card.green::before{background:var(--green)}
+.kpi-card.amber::before{background:var(--amber)}.kpi-card.purple::before{background:var(--purple)}
+.kpi-card.teal::before{background:#22d3ee}
+.kpi-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;font-family:var(--mono);margin-bottom:10px}
+.kpi-val{font-size:32px;font-weight:700;letter-spacing:-1.5px;line-height:1;margin-bottom:8px}
+.kpi-sub{font-size:11px}.kpi-sub.up{color:var(--green)}.kpi-sub.flat{color:var(--text3)}.kpi-sub.info{color:var(--accent)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3-1{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-title{font-size:13px;font-weight:600;flex:1}.card-sub{font-size:11px;color:var(--text3)}
+.card-body{padding:18px}.card-body.p0{padding:0}
+.funnel{display:flex;flex-direction:column;gap:6px}
+.funnel-row{display:flex;align-items:center;gap:10px}
+.funnel-label{font-size:11px;color:var(--text2);width:110px;flex-shrink:0;text-align:right}
+.funnel-bar-wrap{flex:1;height:28px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.funnel-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:10px;font-size:11px;font-weight:600;color:#fff;transition:width .6s ease}
+.funnel-pct{font-size:11px;color:var(--text3);font-family:var(--mono);width:38px;flex-shrink:0}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{padding:9px 14px;text-align:left;font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);font-family:var(--mono)}
+.tbl td{padding:11px 14px;font-size:12px;border-bottom:1px solid var(--border)}
+.tbl tr:last-child td{border-bottom:none}.tbl tr:hover td{background:var(--surface2)}
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut-legend{display:flex;flex-direction:column;gap:8px;flex:1}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}.legend-val{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text2)}
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut-legend{display:flex;flex-direction:column;gap:8px;flex:1}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}.legend-val{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text2)}
+.tl-mini{display:flex;flex-direction:column;gap:10px}
+.tl-mini-item{display:flex;gap:10px;align-items:flex-start}
+.tl-mini-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.tl-mini-title{font-size:12px;font-weight:500;margin-bottom:1px}.tl-mini-time{font-size:10px;color:var(--text3);font-family:var(--mono)}
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.chip-green{background:var(--green-bg);color:var(--green)}.chip-amber{background:var(--amber-bg);color:var(--amber)}
+.chip-blue{background:var(--accent-bg);color:var(--accent)}
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.prog-label{font-size:12px;color:var(--text2);flex:1}
+.prog-bar{width:120px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px}
+.prog-val{font-size:11px;font-family:var(--mono);color:var(--text2);width:34px;text-align:right}
+.loading{text-align:center;padding:80px;color:var(--text3);font-size:14px}
+a.back-link{color:var(--text2);font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+a.back-link:hover{color:var(--text)}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.grid-2,.grid-3,.grid-3-1{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="logo-icon">📊</div>
+    <div><div class="logo-text">RecruitFlow</div></div>
+  </div>
+  <div style="width:1px;height:24px;background:var(--border);margin:0 4px"></div>
+  <div><div class="page-title">Analytics</div><div class="page-sub" id="last-updated">Loading...</div></div>
+  <div class="spacer"></div>
+  <a href="/dashboard/" class="back-link">← HR Dashboard</a>
+  <button class="btn btn-ghost btn-sm" style="margin-left: 8px" onclick="exportPDF()">⬇ PDF Report</button>
+  <button class="btn btn-primary btn-sm" onclick="loadAll()">↻ Refresh</button>
+</div>
+
+<div id="main-content"><div class="loading">⏳ Loading analytics from database...</div></div>
+
+<script>
+const STAGE_COLORS = {applied:'#22d3ee',screening:'#a78bfa',phone:'#a78bfa',first:'#4f8ef7',second:'#f5a623',third:'#7eb5ff',offer:'#2ec97e',rejected:'#f05252'};
+const SRC_COLORS   = ['#4f8ef7','#a78bfa','#2ec97e','#f5a623','#22d3ee'];
+
+async function loadAll() {
+  const [overview, pipeline, positions] = await Promise.all([
+    AnalyticsAPI.overview(),
+    AnalyticsAPI.pipeline(),
+    AnalyticsAPI.positions(),
+  ]);
+  document.getElementById('last-updated').textContent = 'Live from DB · ' + new Date().toLocaleTimeString();
+  renderAll(overview, pipeline, positions);
+}
+
+function exportPDF() {
+  window.location.href = '/api/analytics/export/pdf';
+}
+
+function renderAll(ov, pipe, pos) {
+  const {total,active,hired,avg_days,conv_rate,pending_notifs,by_stage,by_source,by_month} = ov;
+  const {funnel,top_candidates} = pipe;
+  const maxN = funnel[0]?.n || 1;
+
+  const srcColors = SRC_COLORS;
+  const srcTotal  = (by_source||[]).reduce((a,s)=>a+s.n,0)||1;
+
+  document.getElementById('main-content').innerHTML = `
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Total Applications</div><div class="kpi-val">${total}</div><div class="kpi-sub info">Live from DB</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Active Pipeline</div><div class="kpi-val">${active}</div><div class="kpi-sub flat">In progress</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">Hired / Offered</div><div class="kpi-val">${hired}</div><div class="kpi-sub up">Offer stage</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Avg. Days in Pipeline</div><div class="kpi-val">${avg_days}<span style="font-size:14px;color:var(--text3)">d</span></div><div class="kpi-sub flat">Per candidate</div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Conversion Rate</div><div class="kpi-val">${conv_rate}<span style="font-size:14px;color:var(--text3)">%</span></div><div class="kpi-sub up">Apply → Offer</div></div>
+  </div>
+
+  <!-- ROW 1 -->
+  <div class="grid-3-1">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Monthly Applications</div><div class="card-sub">Last 6 months</div></div>
+      <div class="card-body"><canvas id="chart-monthly" width="600" height="200"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Application Sources</div></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <canvas id="chart-donut" width="110" height="110"></canvas>
+          <div class="donut-legend">
+            ${(by_source||[]).map((s,i)=>`<div class="legend-item">
+              <div class="legend-dot" style="background:${srcColors[i%srcColors.length]}"></div>
+              <span>${s.source||'Unknown'}</span>
+              <span class="legend-val">${Math.round(s.n/srcTotal*100)}%</span>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Recruitment Funnel</div><div class="card-sub">Candidates per stage</div></div>
+      <div class="card-body">
+        <div class="funnel">
+          ${funnel.map(s=>{
+            const pct = Math.round((s.n/maxN)*100);
+            const stageLabel = {applied:'Applied',screening:'Screening',phone:'Phone Int.',first:'1st Interview',second:'2nd Interview',third:'3rd Interview',offer:'Offer Sent'}[s.stage]||s.stage;
+            return `<div class="funnel-row">
+              <div class="funnel-label">${stageLabel}</div>
+              <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:${Math.max(pct,2)}%;background:${STAGE_COLORS[s.stage]||'#4f8ef7'}">${s.n}</div></div>
+              <div class="funnel-pct">${pct}%</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Top Candidates</div><div class="card-sub">By composite score</div></div>
+      <div class="card-body p0">
+        <table class="tbl">
+          <thead><tr><th>Name</th><th>Avg Score</th><th>Stage</th></tr></thead>
+          <tbody>
+            ${(top_candidates||[]).length===0?`<tr><td colspan="3" style="text-align:center;color:var(--text3);padding:20px">No scored candidates yet</td></tr>`:''}
+            ${(top_candidates||[]).map(c=>`<tr>
+              <td><div style="font-weight:600;font-size:12px">${c.name}</div><div style="font-size:10px;color:var(--text3)">${c.job_title}</div></td>
+              <td><span style="font-family:var(--mono);font-weight:600;color:${c.avg_score>=80?'var(--green)':c.avg_score>=60?'var(--accent)':'var(--amber)'}">${Math.round(c.avg_score||0)}%</span></td>
+              <td><span class="chip chip-blue" style="font-size:9px">${c.stage}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Notifications</div><div class="card-sub">Pending: ${pending_notifs}</div></div>
+      <div class="card-body">
+        <div style="text-align:center;margin-bottom:16px">
+          <div style="font-size:36px;font-weight:700;color:${pending_notifs>0?'var(--amber)':'var(--green)'}">${pending_notifs}</div>
+          <div style="font-size:12px;color:var(--text3)">Pending notifications</div>
+        </div>
+        <a href="/notification-system.html" style="display:block;text-align:center"><button class="btn btn-ghost btn-sm" style="width:100%">Go to Notification System →</button></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Positions -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Position Summary</div><div class="card-sub">Live from database</div></div>
+    <div class="card-body p0">
+      <table class="tbl">
+        <thead><tr><th>Position</th><th>Applied</th><th>Hired</th><th>Avg Days</th><th>Conv. Rate</th></tr></thead>
+        <tbody>
+          ${pos.map(p=>`<tr>
+            <td style="font-weight:600">${p.job_title||'—'}</td>
+            <td style="font-family:var(--mono)">${p.applied}</td>
+            <td style="font-family:var(--mono);color:${p.hired>0?'var(--green)':'var(--text3)'}">${p.hired}</td>
+            <td style="font-family:var(--mono);color:${p.avg_days>25?'var(--amber)':'var(--text2)'}">${p.avg_days?Math.round(p.avg_days)+'d':'—'}</td>
+            <td><span style="font-family:var(--mono);font-weight:600;color:${(p.hired/p.applied*100)>=15?'var(--green)':'var(--accent)'}">${p.applied>0?(p.hired/p.applied*100).toFixed(1):0}%</span></td>
+          </tr>`).join('')}
+          ${pos.length===0?'<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">No data yet</td></tr>':''}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  drawMonthly(by_month||[]);
+  drawDonut(by_source||[], srcColors, srcTotal);
+}
+
+function drawMonthly(data) {
+  const c = document.getElementById('chart-monthly');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.offsetWidth||600, H = 200;
+  c.width = W; c.height = H;
+  if (!data.length) { ctx.fillStyle='#5c647a'; ctx.font='13px DM Sans'; ctx.textAlign='center'; ctx.fillText('No data yet',W/2,H/2); return; }
+  const pad = {l:30,r:20,t:20,b:30};
+  const maxV = Math.max(...data.map(d=>d.n), 1);
+  const bw   = (W-pad.l-pad.r)/data.length;
+  ctx.clearRect(0,0,W,H);
+  // grid
+  [0,.5,1].forEach(f=>{
+    const y = pad.t+(1-f)*(H-pad.t-pad.b);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y);
+    ctx.strokeStyle='#2a2f3e'; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#5c647a'; ctx.font='9px DM Mono'; ctx.textAlign='right';
+    ctx.fillText(Math.round(maxV*f), pad.l-4, y+3);
+  });
+  data.slice().reverse().forEach((d,i)=>{
+    const x = pad.l+i*bw+bw*.2;
+    const bW = bw*.6;
+    const barH = (d.n/maxV)*(H-pad.t-pad.b);
+    const y = H-pad.b-barH;
+    ctx.fillStyle='#4f8ef730';
+    if(ctx.roundRect) ctx.roundRect(x,y,bW,barH,4); else ctx.rect(x,y,bW,barH);
+    ctx.fill();
+    ctx.fillStyle='#4f8ef7';
+    if(ctx.roundRect) ctx.roundRect(x,y,bW,4,2); else ctx.rect(x,y,bW,4);
+    ctx.fill();
+    ctx.fillStyle='#e8eaf0'; ctx.font='bold 11px DM Sans'; ctx.textAlign='center';
+    ctx.fillText(d.n, x+bW/2, y-5);
+    ctx.fillStyle='#5c647a'; ctx.font='10px DM Mono';
+    ctx.fillText((d.mon||'').substring(5), x+bW/2, H-6);
+  });
+}
+
+function drawDonut(sources, colors, total) {
+  const c = document.getElementById('chart-donut');
+  if (!c||!sources.length) return;
+  const ctx = c.getContext('2d');
+  c.width=110; c.height=110;
+  ctx.clearRect(0,0,110,110);
+  let start = -Math.PI/2;
+  sources.forEach((s,i)=>{
+    const slice = (s.n/total)*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(55,55);
+    ctx.arc(55,55,50,start,start+slice);
+    ctx.arc(55,55,30,start+slice,start,true);
+    ctx.closePath(); ctx.fillStyle=colors[i%colors.length]; ctx.fill();
+    start+=slice;
+  });
+  ctx.beginPath(); ctx.arc(55,55,30,0,Math.PI*2);
+  ctx.fillStyle='#14171f'; ctx.fill();
+}
+
+loadAll();
+</script>
+</body>
+</html>

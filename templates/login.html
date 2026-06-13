@@ -1,0 +1,188 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow - Login</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0f14;--surface:#14171f;--surface2:#1c202c;--border:#2a2f3e;--border2:#333848;--text:#e8eaf0;--text2:#9ba3b8;--text3:#5c647a;--accent:#4f8ef7;--accent2:#3a6fd8;--green:#2ec97e;--red:#f05252;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;--r:10px;--r-sm:6px}
+html{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;align-items:center;justify-content:center}
+body{width:100%;max-width:420px;padding:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:36px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.logo{text-align:center;margin-bottom:32px}
+.logo-icon{width:56px;height:56px;background:var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px}
+.logo-name{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.logo-sub{font-size:12px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+label{font-size:12px;font-weight:600;color:var(--text2)}
+input{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 14px;color:var(--text);font-size:14px;font-family:var(--font);outline:none;transition:border-color .15s;width:100%}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+input::placeholder{color:var(--text3)}
+.btn{width:100%;padding:12px;border-radius:var(--r-sm);font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all .15s;margin-top:8px}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed}
+.error{background:#2e0f0f;border:1px solid #4a1515;border-radius:var(--r-sm);padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:14px;display:none}
+.hint{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;font-size:12px;color:var(--text3);margin-top:20px;font-family:var(--mono);line-height:1.8}
+.hint strong{color:var(--text2)}
+.divider{height:1px;background:var(--border);margin:20px 0}
+.portal-link{text-align:center;margin-top:16px}
+.portal-link a{font-size:13px;color:var(--accent);text-decoration:none}.portal-link a:hover{text-decoration:underline}
+.spinner{display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">RF</div>
+    <div class="logo-name">RecruitFlow</div>
+    <div class="logo-sub">HR Management System</div>
+  </div>
+  <div class="error" id="error-msg"></div>
+  <div id="login-form">
+    <div class="form-group">
+      <label>Username</label>
+      <input id="username" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input id="password" type="password" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn btn-primary" id="login-btn" onclick="doLogin()">
+      <span id="btn-text">Sign In</span>
+      <div class="spinner" id="spinner"></div>
+    </button>
+    <div style="text-align:center;margin-top:14px">
+      <a href="#" style="font-size:12px;color:var(--text3);text-decoration:none" onclick="showForgotPassword();return false">Forgot password?</a>
+    </div>
+  </div>
+  <div id="forgot-form" style="display:none;margin-top:14px">
+    <div style="font-size:14px;font-weight:600;margin-bottom:16px">Reset Password</div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input id="reset-email" type="email" placeholder="Enter your email" onkeydown="if(event.key==='Enter')sendResetLink()"/>
+    </div>
+    <button class="btn btn-primary" id="reset-btn" onclick="sendResetLink()">Send Reset Link</button>
+    <div style="text-align:center;margin-top:14px">
+      <a href="#" style="font-size:12px;color:var(--accent);text-decoration:none" onclick="showLogin();return false">Back to login</a>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="portal-link">
+    <a href="/candidate-portal.html">Candidate? Apply here</a>
+  </div>
+</div>
+<script>
+(async function checkAlreadyLoggedIn() {
+  try {
+    const r = await fetch('/api/auth/me', {credentials:'same-origin'});
+    if (r.ok) {
+      const j = await r.json();
+      if (j.success) { location.replace('/dashboard/'); }
+    }
+  } catch {}
+})();
+
+async function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const errEl    = document.getElementById('error-msg');
+  const btn      = document.getElementById('login-btn');
+  const spinner  = document.getElementById('spinner');
+  const btnText  = document.getElementById('btn-text');
+
+  if (!username || !password) { showErr('Please enter username and password'); return; }
+
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  btnText.style.display = 'none';
+
+  try {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 
+        'Content-Type': 'application/json',
+        ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {})
+      },
+      body: JSON.stringify({ username, password })
+    });
+    const j = await r.json();
+
+    if (!j.success) {
+      showErr(j.error || 'Invalid username or password');
+      return;
+    }
+
+    location.replace('/dashboard/');
+
+  } catch(e) {
+    showErr('Cannot connect to server.');
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    btnText.style.display = 'block';
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent   = msg;
+  el.style.display = 'block';
+  document.getElementById('login-btn').disabled     = false;
+  document.getElementById('spinner').style.display  = 'none';
+  document.getElementById('btn-text').style.display = 'block';
+}
+
+function showForgotPassword() {
+  document.getElementById('login-form').style.display = 'none';
+  document.getElementById('forgot-form').style.display = 'block';
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+function showLogin() {
+  document.getElementById('login-form').style.display = 'block';
+  document.getElementById('forgot-form').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+async function sendResetLink() {
+  const email = document.getElementById('reset-email').value.trim();
+  const errEl = document.getElementById('error-msg');
+  const btn   = document.getElementById('reset-btn');
+
+  if (!email) { showErr('Please enter your email'); return; }
+
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+
+  try {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const r = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {})
+      },
+      body: JSON.stringify({ email })
+    });
+    const j = await r.json();
+    showErr(j.message || 'If the email is registered, you will receive a reset link.');
+    document.getElementById('error-msg').style.color = 'var(--green)';
+  } catch(e) {
+    showErr('Cannot connect to server.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send Reset Link';
+    document.getElementById('reset-email').value = '';
+    setTimeout(() => showLogin(), 3000);
+  }
+}
+</script>
+</body>
+</html>

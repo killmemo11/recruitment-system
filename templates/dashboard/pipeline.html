@@ -1,0 +1,130 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}Pipeline Board{% endblock %}
+{% block page_subtitle %}All candidates by stage{% endblock %}
+
+{% block head %}
+<script>
+  let candidates = {{ candidates_json|default('[]')|safe }};
+  let notifications_data = {{ notifs_json|default('[]')|safe }};
+  let jobs = {{ jobs_json|default('[]')|safe }};
+</script>
+{% endblock %}
+{% block page_scripts %}
+<script>updateBadges();</script>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;display:flex;gap:10px;align-items:center">
+  <span class="text-sm text-muted">Click a candidate to view full profile or move stage</span>
+  <div class="spacer"></div>
+  <button class="btn btn-primary" onclick="openAddCandidate()">+ Add Candidate</button>
+</div>
+
+{% set stages = [
+  {'id':'applied', 'name':'Applied', 'color':'#22d3ee'},
+  {'id':'screening', 'name':'Screening', 'color':'#a78bfa'},
+  {'id':'phone', 'name':'Phone Int.', 'color':'#a78bfa'},
+  {'id':'first', 'name':'1st Interview', 'color':'#4f8ef7'},
+  {'id':'second', 'name':'2nd Interview', 'color':'#f5a623'},
+  {'id':'third', 'name':'3rd Interview', 'color':'#7eb5ff'},
+  {'id':'offer', 'name':'Offer Sent', 'color':'#2ec97e'}
+] %}
+
+<div class="pipeline">
+  {% for s in stages %}
+    {% set cs = candidates | selectattr('stage', 'equalto', s.id) | list %}
+    <div class="stage-col" data-stage-id="{{ s.id }}">
+      <div class="stage-header">
+        <div class="stage-dot" style="background:{{ s.color }}"></div>
+        <div class="stage-name" style="font-size:11px">{{ s.name }}</div>
+        <div class="stage-num">{{ cs|length }}</div>
+      </div>
+      <div class="stage-body">
+        {% if cs|length == 0 %}
+          <div class="empty-state"><div class="icon">📭</div><p>Empty</p></div>
+        {% endif %}
+        {% for c in cs %}
+          <div class="candidate-card" data-candidate-id="{{ c.id }}" onclick="openCandidate({{ c.id }})">
+            <div class="cand-name">{{ c.name }}</div>
+            <div class="cand-job" style="font-size:10px">{{ c.job_title }}</div>
+            <div class="cand-meta">
+              <span class="cand-days">{{ c.days }}d</span>
+              {% if c.technical %}<span class="cand-flag flag-tech">TECH</span>{% endif %}
+              {% if c.days >= 14 %}<span class="cand-flag flag-urgent">⚠</span>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const allowedStages = canEdit() ? null : (currentUser?.manage_stages || []);
+  document.querySelectorAll('.stage-body').forEach(container => {
+    const col = container.closest('.stage-col');
+    const stageId = col?.dataset.stageId;
+    // For managers, only allow dropping into stages they can manage
+    const groupName = (allowedStages && allowedStages.includes(stageId)) ? 'pipeline-allowed' : 'pipeline';
+    const put = allowedStages ? (allowedStages.includes(stageId)) : true;
+    new Sortable(container, {
+      group: { name: groupName, put: put },
+      animation: 150,
+      ghostClass: 'dragging',
+      draggable: '.candidate-card',
+      onEnd: async (evt) => {
+        const cardEl = evt.item;
+        const candidateId = parseInt(cardEl.dataset.candidateId);
+        const newStageEl  = evt.to.closest('.stage-col');
+        const newStage    = newStageEl.dataset.stageId;
+
+        if (!candidateId || !newStage) return;
+
+        // Check permission: for managers, only allow if they can manage this stage
+        if (isManager() && !canManageStage(newStage)) {
+          showToast(`You do not have permission to move candidates to "${newStage}"`, 'warning');
+          evt.from.insertBefore(cardEl, evt.from.children[evt.oldIndex]);
+          return;
+        }
+
+        // Remove empty state from target if it exists
+        const emptyState = evt.to.querySelector('.empty-state');
+        if (emptyState) emptyState.remove();
+
+        try {
+          await CandidatesAPI.move(candidateId, newStage, `Moved via drag & drop to ${newStage}`);
+          showToast(`✅ Moved to ${newStage}`, 'success');
+
+          updateStageCounters();
+        } catch(e) {
+          showToast(`❌ Move failed: ${e.message}`, 'error');
+          evt.from.insertBefore(cardEl, evt.from.children[evt.oldIndex]);
+          updateStageCounters();
+        }
+      }
+    });
+  });
+});
+
+function updateStageCounters() {
+  document.querySelectorAll('.stage-col').forEach(col => {
+    const cards = col.querySelectorAll('.candidate-card');
+    col.querySelector('.stage-num').textContent = cards.length;
+    
+    // Add empty state back if column becomes empty
+    const body = col.querySelector('.stage-body');
+    if (cards.length === 0 && !body.querySelector('.empty-state')) {
+      body.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Empty</p></div>';
+    } else if (cards.length > 0) {
+      // Remove empty state if it's there
+      const emptyState = body.querySelector('.empty-state');
+      if (emptyState) emptyState.remove();
+    }
+  });
+}
+</script>
+{% endblock %}

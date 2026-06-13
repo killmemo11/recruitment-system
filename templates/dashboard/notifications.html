@@ -1,0 +1,181 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}Email, SMS & WhatsApp log{% endblock %}
+
+{% block head %}
+<script>
+  let candidates = {{ candidates_json|default('[]')|safe }};
+  let notifications_data = {{ notifs_json|default('[]')|safe }};
+  let jobs = {{ jobs_json|default('[]')|safe }};
+</script>
+{% endblock %}
+{% block page_scripts %}
+<script>updateBadges();</script>
+{% endblock %}
+
+{% block content %}
+<style>
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+</style>
+<div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+  <div>
+    <div class="section-header">
+      <div class="section-title">Notification Log</div>
+      <span class="text-faint text-sm">{{ notifs|length }} total</span>
+    </div>
+    <div class="notif-log">
+      {% for n in notifs[:20] %}
+      <div class="notif-item" onclick="{% if n.interview_id and not n.sent %}openInterviewDraft({{ n.id }}){% endif %}" style="{% if n.interview_id and not n.sent %}cursor:pointer;border-left:3px solid var(--amber){% endif %}">
+        <div class="notif-icon {{ n.channel }}">
+          {% if n.interview_id %}🗓️{% elif n.channel == 'email' %}📧{% elif n.channel == 'sms' %}💬{% else %}📱{% endif %}
+        </div>
+        <div style="flex:1">
+          <div class="notif-title">{{ n.title }}
+            {% if n.sent %}
+              <span class="notif-sent">SENT</span>
+            {% else %}
+              <span class="notif-sent" style="background:var(--amber-bg);color:var(--amber)">PENDING</span>
+            {% endif %}
+            {% if n.interview_id and not n.sent %}
+              <span style="font-size:10px;padding:1px 5px;border-radius:4px;background:var(--surface3);color:var(--text2);margin-left:4px">DRAFT</span>
+            {% endif %}
+          </div>
+          <div class="notif-sub">To: {{ n.candidate_name or '—' }} · {{ n.channel | upper }}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="notif-time">{{ (n.created_at|string)[:16] }}</div>
+          {% if not n.sent and not n.interview_id %}
+            <button class="btn btn-success btn-sm" style="margin-top:6px" onclick="event.stopPropagation();markSent({{ n.id }})">Mark Sent</button>
+          {% endif %}
+          {% if n.interview_id and not n.sent %}
+            <button class="btn btn-primary btn-sm" style="margin-top:6px" onclick="event.stopPropagation();openInterviewDraft({{ n.id }})">📝 Review</button>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state"><div class="icon">🔔</div><p>No notifications yet</p></div>
+      {% endfor %}
+    </div>
+  </div>
+  
+  <div>
+    <div class="section-header"><div class="section-title">Quick Notify</div></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px">
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Candidate</label>
+        <select id="qn-cand">
+          {% for c in candidates %}
+          <option value="{{ c.id }}">{{ c.name }} — {{ c.job_title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Channel</label>
+        <select id="qn-type">
+          <option value="email">📧 Email</option>
+          <option value="sms">💬 SMS</option>
+          <option value="whatsapp">📱 WhatsApp</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Subject</label>
+        <input id="qn-subject" placeholder="Notification title"/>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Message</label>
+        <textarea id="qn-body" rows="4" placeholder="Message body..."></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="sendQuickNotif()">Send Notification</button>
+    </div>
+  </div>
+</div>
+
+<!-- Interview Draft Review Modal -->
+<div class="modal-overlay" id="draft-overlay" onclick="closeDraftModal(event)">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><div class="modal-title" id="draft-title"></div><button class="icon-btn" onclick="closeDraftModalDirect()">✕</button></div>
+    <div class="modal-body" id="draft-body"></div>
+    <div class="modal-footer" id="draft-footer"></div>
+  </div>
+</div>
+
+<script>
+let currentDraftId = null;
+
+async function openInterviewDraft(nid) {
+  currentDraftId = nid;
+  const n = notifications_data.find(x => x.id === nid);
+  if (!n) return;
+  document.getElementById('draft-title').textContent = '📋 Interview Draft — Review';
+  document.getElementById('draft-body').innerHTML = `
+    <div style="margin-bottom:16px">
+      <div class="form-group"><label>Subject</label><input id="dr-subject" value="${esc(n.title)}" style="width:100%"/></div>
+      <div class="form-group"><label>Email Body</label>
+        <textarea id="dr-body" rows="8" style="width:100%;font-family:var(--mono);font-size:12px">${esc(n.body)}</textarea>
+      </div>
+      <div style="background:var(--surface2);border-radius:var(--r-sm);padding:12px;margin-top:12px">
+        <div style="font-size:12px;font-weight:600;margin-bottom:8px">📅 Interview Details</div>
+        <div style="font-size:12px;color:var(--text2)">
+          <div>Date: ${n.interview_date || '—'} at ${n.interview_time ? n.interview_time.substring(0,5) : '—'}</div>
+          <div>Type: ${n.interview_type === 'online' ? '🌐 Online' : '🏢 In-person'}</div>
+          ${n.interview_link ? '<div>Link: ' + esc(n.interview_link) + '</div>' : ''}
+          ${n.interview_address ? '<div>Address: ' + esc(n.interview_address) + '</div>' : ''}
+          ${n.interview_dress_code ? '<div>Dress Code: ' + esc(n.interview_dress_code) + '</div>' : ''}
+        </div>
+      </div>
+      <div style="background:var(--surface2);border-radius:var(--r-sm);padding:12px;margin-top:10px">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px">👥 Attendees</div>
+        <div style="font-size:12px;color:var(--text2)">Candidate, HR, Admin${n.interview_type === 'offline' ? '' : ', Dept. Manager'}</div>
+      </div>
+    </div>`;
+  document.getElementById('draft-footer').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeDraftModalDirect()">Cancel</button>
+    <button class="btn btn-primary" onclick="sendInterviewDraft()">📨 Send Invite with Calendar</button>`;
+  document.getElementById('draft-overlay').classList.add('open');
+}
+
+function closeDraftModal(e) {
+  if (e.target === document.getElementById('draft-overlay')) closeDraftModalDirect();
+}
+function closeDraftModalDirect() {
+  document.getElementById('draft-overlay').classList.remove('open');
+}
+
+async function sendInterviewDraft() {
+  if (!currentDraftId) return;
+  const n = notifications_data.find(x => x.id === currentDraftId);
+  if (!n || !n.interview_id) return;
+  showToast('⏳ Sending interview invitations...', 'info');
+  try {
+    await fetch('/api/interviews/' + n.interview_id + '/send', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'} });
+    showToast('✅ Invitations sent with calendar invite!', 'success');
+    closeDraftModalDirect();
+    softRefresh();
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+async function markSent(nid) {
+  try {
+    await fetch('/api/notifications/' + nid + '/sent', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'} });
+    showToast('Marked as sent', 'success');
+    softRefresh();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function sendQuickNotif() {
+  const cand_id = parseInt(document.getElementById('qn-cand').value);
+  const channel = document.getElementById('qn-type').value;
+  const title   = document.getElementById('qn-subject').value.trim();
+  const body    = document.getElementById('qn-body').value.trim();
+  if (!title) { showToast('Subject is required', 'warning'); return; }
+  await NotifAPI.send({ candidate_id: cand_id, channel, title, body, sent: true });
+  showToast(`✅ ${channel.toUpperCase()} sent`, 'success');
+  softRefresh();
+}
+</script>
+{% endblock %}

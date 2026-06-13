@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>RecruitFlow — Settings</title>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/utils.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0f14;--surface:#14171f;--surface2:#1c202c;--surface3:#232838;--border:#2a2f3e;--border2:#333848;--text:#e8eaf0;--text2:#9ba3b8;--text3:#5c647a;--accent:#4f8ef7;--accent2:#3a6fd8;--green:#2ec97e;--green-bg:#0f2e20;--amber:#f5a623;--amber-bg:#2e1f0a;--red:#f05252;--red-bg:#2e0f0f;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;--r:10px;--r-sm:6px}
+html{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+body{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+.topbar{display:flex;align-items:center;gap:14px;margin-bottom:28px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.page-title{font-size:18px;font-weight:700}.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--font);transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid #4a1515}
+.btn-sm{padding:5px 10px;font-size:12px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:4px;margin-bottom:24px;width:fit-content}
+.tab{padding:7px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:500;color:var(--text3);cursor:pointer;transition:all .15s}
+.tab:hover{color:var(--text2)}.tab.active{background:var(--surface3);color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.card-title{font-size:14px;font-weight:600;flex:1}.card-sub{font-size:12px;color:var(--text3)}
+.card-body{padding:20px}
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+label{font-size:12px;font-weight:600;color:var(--text2)}
+input,select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border-color .15s;width:100%}
+input:focus,select:focus{border-color:var(--accent)}
+input::placeholder{color:var(--text3)}select option{background:var(--surface2)}
+.toggle-wrap{display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface2);border-radius:var(--r-sm);margin-bottom:14px}
+.toggle{width:44px;height:24px;background:var(--border2);border-radius:12px;cursor:pointer;transition:background .2s;position:relative;flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:left .2s}
+.toggle.on::after{left:23px}
+.toggle-label{font-size:13px;font-weight:500;flex:1}
+.toggle-sub{font-size:11px;color:var(--text3)}
+.alert{border-radius:var(--r-sm);padding:12px 14px;font-size:12px;display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin-bottom:14px}
+.alert.info{background:rgba(79,142,247,.1);color:var(--accent);border:1px solid rgba(79,142,247,.2)}
+.alert.success{background:var(--green-bg);color:var(--green);border:1px solid rgba(46,201,126,.2)}
+.alert.warning{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,166,35,.2)}
+.user-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.user-row:last-child{border-bottom:none}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:500}.user-meta{font-size:11px;color:var(--text3)}
+.role-badge{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.role-badge.admin{background:rgba(79,142,247,.15);color:var(--accent)}
+.role-badge.hr{background:var(--green-bg);color:var(--green)}
+.role-badge.manager{background:var(--amber-bg);color:var(--amber)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.section-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-family:var(--mono);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo-icon">⚙️</div>
+  <div class="page-title">Settings</div>
+  <div class="spacer"></div>
+  <a href="/dashboard/"><button class="btn btn-ghost btn-sm">← Back to Dashboard</button></a>
+  <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab(this,'email-tab')">📧 Email</div>
+  <div class="tab" onclick="showTab(this,'users-tab')">👥 Users</div>
+  <div class="tab" onclick="showTab(this,'password-tab')">🔑 Password</div>
+  <div class="tab" onclick="showTab(this,'reminder-tab')">⏰ Reminders</div>
+  <div class="tab" onclick="showTab(this,'dept-emails-tab')">📧 Dept. Emails</div>
+  <div class="tab" onclick="showTab(this,'interview-tab')">🗓️ Interviews</div>
+  <div class="tab" onclick="showTab(this,'teams-tab')">🎥 Teams</div>
+  <div class="tab" onclick="showTab(this,'twilio-tab')">💬 Twilio</div>
+</div>
+
+<!-- EMAIL SETTINGS -->
+<div id="email-tab">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(79,142,247,.15)">📧</div>
+      <div><div class="card-title">Email / SMTP Configuration</div><div class="card-sub">Configure outgoing email for notifications</div></div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-wrap" id="email-toggle-wrap" onclick="toggleEmail()">
+        <div class="toggle" id="email-toggle"></div>
+        <div><div class="toggle-label">Enable Email Sending</div><div class="toggle-sub">Send real emails via SMTP</div></div>
+      </div>
+      <div class="alert info">
+        <span>ℹ️</span>
+        <div>For Gmail: enable <strong>2-Step Verification</strong> and use an <strong>App Password</strong> (not your regular password). <br/>Go to: Google Account → Security → App Passwords</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>SMTP Host</label><input id="smtp-host" placeholder="smtp.gmail.com"/></div>
+        <div class="form-group"><label>SMTP Port</label><input id="smtp-port" type="number" placeholder="587"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email Address</label><input id="smtp-user" type="email" placeholder="your@gmail.com"/></div>
+        <div class="form-group"><label>App Password</label><input id="smtp-pass" type="password" placeholder="xxxx xxxx xxxx xxxx"/></div>
+      </div>
+      <div class="form-group"><label>From Name</label><input id="from-name" placeholder="RecruitFlow HR"/></div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" onclick="saveEmailSettings()">💾 Save Settings</button>
+        <button class="btn btn-ghost" onclick="openTestEmail()">📤 Test Email</button>
+      </div>
+      <div id="email-feedback" style="margin-top:12px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:var(--green-bg)">✉️</div>
+      <div><div class="card-title">Email Templates Preview</div><div class="card-sub">All templates support HTML formatting</div></div>
+    </div>
+    <div class="card-body">
+      ${['Application Received','Phone Interview Invite','1st Interview Invite','Technical Test','Job Offer','Rejection'].map(t=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:13px;flex:1">${t}</span>
+        <span style="font-size:11px;color:var(--green);font-family:var(--mono)">✓ Ready</span>
+      </div>`).join('')}
+      <div style="margin-top:14px"><a href="/notification-system.html"><button class="btn btn-ghost btn-sm">Edit Templates →</button></a></div>
+    </div>
+  </div>
+</div>
+
+<!-- USERS -->
+<div id="users-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(79,142,247,.15)">👥</div>
+      <div class="card-title">System Users</div>
+      <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Add User</button>
+    </div>
+    <div class="card-body" id="users-list"><div style="color:var(--text3);text-align:center;padding:20px">Loading...</div></div>
+  </div>
+</div>
+
+<!-- PASSWORD -->
+<div id="password-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:var(--amber-bg)">🔑</div>
+      <div><div class="card-title">Change Password</div><div class="card-sub">Update your login password</div></div>
+    </div>
+    <div class="card-body" style="max-width:400px">
+      <div class="form-group"><label>Current Password</label><input id="pw-old" type="password" placeholder="Current password"/></div>
+      <div class="form-group"><label>New Password</label><input id="pw-new" type="password" placeholder="New password (min 8 chars, mixed case, digit, special char)"/></div>
+      <div class="form-group"><label>Confirm New Password</label><input id="pw-confirm" type="password" placeholder="Confirm new password"/></div>
+      <button class="btn btn-primary" onclick="changePassword()" style="margin-top:8px">Update Password</button>
+      <div id="pw-feedback" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- REMINDER SETTINGS -->
+<div id="reminder-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(245,166,35,.15)">⏰</div>
+      <div><div class="card-title">Stage Reminders</div><div class="card-sub">Alert HR when candidates stay too long in a stage</div></div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-wrap" id="reminder-toggle-wrap" onclick="toggleReminder()">
+        <div class="toggle" id="reminder-toggle"></div>
+        <div><div class="toggle-label">Enable Stage Reminders</div><div class="toggle-sub">Send email alerts for overdue candidates</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>HR Email</label><input id="reminder-email" type="email" placeholder="hr@company.com"/></div>
+        <div class="form-group"><label>Days Threshold</label><input id="reminder-days" type="number" min="1" value="3"/></div>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin:-8px 0 12px">Reminder sent when a candidate stays in <strong>Phone Interview</strong> stage longer than this many days.</p>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" onclick="saveReminderSettings()">💾 Save Reminder Settings</button>
+      </div>
+      <div id="reminder-feedback" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DEPARTMENT EMAILS -->
+<div id="dept-emails-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(46,201,126,.15)">📧</div>
+      <div><div class="card-title">Department Emails</div><div class="card-sub">Manager emails per department for interview invitations</div></div>
+    </div>
+    <div class="card-body">
+      <div class="alert info">
+        <span>ℹ️</span>
+        <div>These emails are used for calendar invitations and notifications. Add the manager email for each department.</div>
+      </div>
+      <div id="dept-emails-list"></div>
+      <div style="height:1px;background:var(--border);margin:16px 0"></div>
+      <h4 style="margin:0 0 12px;font-size:13px">System Emails</h4>
+      <p style="font-size:12px;color:var(--text3);margin:0 0 12px">Fixed recipients for all interview invitations.</p>
+      <div class="form-row">
+        <div class="form-group"><label>HR Email</label><input id="sys-hr-email" type="email" placeholder="hr@company.com"/></div>
+        <div class="form-group"><label>Admin Email</label><input id="sys-admin-email" type="email" placeholder="admin@company.com"/></div>
+      </div>
+      <div id="dept-email-feedback" style="margin-top:12px"></div>
+      <button class="btn btn-primary" onclick="saveDeptEmails()" style="margin-top:8px">💾 Save All</button>
+    </div>
+  </div>
+</div>
+
+<!-- INTERVIEW SETTINGS -->
+<div id="interview-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(79,142,247,.15)">🗓️</div>
+      <div><div class="card-title">Interview Defaults</div><div class="card-sub">Default values for interview scheduling</div></div>
+    </div>
+    <div class="card-body">
+      <div class="alert info">
+        <span>ℹ️</span>
+        <div>These defaults are pre-filled when scheduling interviews.</div>
+      </div>
+      <div class="form-group"><label>Default Office Address</label><input id="int-address" placeholder="e.g. 5th Settlement, New Cairo"/></div>
+      <div class="form-group"><label>Default Dress Code Notes</label><textarea id="int-dress" rows="2" placeholder="e.g. Formal business attire"></textarea></div>
+      <div class="form-group"><label>Default Meeting Platform</label><input id="int-platform" placeholder="https://teams.microsoft.com/"/></div>
+      <div id="interview-feedback" style="margin-top:12px"></div>
+      <button class="btn btn-primary" onclick="saveInterviewDefaults()" style="margin-top:8px">💾 Save Defaults</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEAMS SETTINGS -->
+<div id="teams-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(79,142,247,.15)">🎥</div>
+      <div><div class="card-title">Microsoft Teams Integration</div><div class="card-sub">Connect to Microsoft Graph API to create real Teams meetings</div></div>
+    </div>
+    <div class="card-body">
+      <div class="alert info">
+        <span>ℹ️</span>
+        <div>You need an Azure AD app registration with <strong>OnlineMeetings.ReadWrite.All</strong> permission. Go to Azure Portal → App Registrations → Your App → API Permissions.</div>
+      </div>
+      <div class="toggle-wrap" id="teams-toggle-wrap" onclick="toggleTeams()">
+        <div class="toggle" id="teams-toggle"></div>
+        <div><div class="toggle-label">Enable Teams Meeting Creation</div><div class="toggle-sub">Auto-create Teams meetings for online interviews</div></div>
+      </div>
+      <div class="form-group" style="margin-top:16px"><label>Tenant ID</label><input id="teams-tenant" placeholder="00000000-0000-0000-0000-000000000000"/></div>
+      <div class="form-group"><label>Client ID (Application ID)</label><input id="teams-client-id" placeholder="00000000-0000-0000-0000-000000000000"/></div>
+      <div class="form-group"><label>Client Secret</label><input id="teams-client-secret" type="password" placeholder="Your Azure AD app secret"/></div>
+      <div id="teams-feedback" style="margin-top:12px"></div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" onclick="saveTeamsSettings()">💾 Save Settings</button>
+        <button class="btn btn-ghost" onclick="testTeamsConnection()">🔌 Test Connection</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TWILIO SETTINGS -->
+<div id="twilio-tab" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(79,142,247,.15)">💬</div>
+      <div><div class="card-title">Twilio (WhatsApp / SMS) Integration</div><div class="card-sub">Send interview notifications via WhatsApp or SMS</div></div>
+    </div>
+    <div class="card-body">
+      <div class="alert info">
+        <span>ℹ️</span>
+        <div>You need a Twilio account with WhatsApp Sandbox or a Business Profile. Get your Account SID, Auth Token, and a Twilio phone number from <a href="https://console.twilio.com" target="_blank" style="color:var(--accent)">Twilio Console</a>.</div>
+      </div>
+      <div class="toggle-wrap" id="twilio-toggle-wrap" onclick="toggleTwilio()">
+        <div class="toggle" id="twilio-toggle"></div>
+        <div><div class="toggle-label">Enable Twilio Notifications</div><div class="toggle-sub">Auto-send WhatsApp / SMS for scheduled interviews</div></div>
+      </div>
+      <div class="form-group" style="margin-top:16px"><label>Account SID</label><input id="twilio-sid" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/></div>
+      <div class="form-group"><label>Auth Token</label><input id="twilio-token" type="password" placeholder="Your Twilio Auth Token"/></div>
+      <div class="form-group"><label>From Number (with country code)</label><input id="twilio-from" placeholder="+1234567890"/></div>
+      <div id="twilio-feedback" style="margin-top:12px"></div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" onclick="saveTwilioSettings()">💾 Save Settings</button>
+        <button class="btn btn-ghost" onclick="testTwilioConnection()">🔌 Send Test</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT USER MODAL -->
+<div id="user-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:520px;padding:28px;box-shadow:0 8px 40px rgba(0,0,0,.5)">
+    <div style="display:flex;align-items:center;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:600;flex:1" id="modal-user-title">Add New User</div>
+      <button onclick="closeUserModal()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px">✕</button>
+    </div>
+    <input type="hidden" id="nu-id"/>
+    <div class="form-row">
+      <div class="form-group"><label>Username *</label><input id="nu-username" placeholder="e.g. john"/></div>
+      <div class="form-group"><label>Password *</label><input id="nu-password" type="password" placeholder="Leave blank to keep"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input id="nu-name" placeholder="John Smith"/></div>
+      <div class="form-group"><label>User Type</label>
+        <select id="nu-type" onchange="toggleDeptField()">
+          <option value="hr">HR</option>
+          <option value="manager">Manager</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" id="dept-group" style="display:none"><label>Department</label>
+      <select id="nu-dept"><option value="">— Select department —</option></select>
+    </div>
+    <div class="form-group"><label>Manage Stages <span style="font-weight:400;color:var(--text3)">(for managers — which stages they can move candidates in)</span></label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px" id="stages-checkboxes"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Email</label><input id="nu-email" type="email" placeholder="john@company.com"/></div>
+      <div class="form-group"><label>Active</label>
+        <select id="nu-active"><option value="1">Active</option><option value="0">Inactive</option></select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-ghost" onclick="closeUserModal()">Cancel</button>
+      <button class="btn btn-danger" id="delete-user-btn" style="display:none" onclick="deleteUser()">Delete</button>
+      <button class="btn btn-primary" onclick="submitAddUser()">Save User</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let emailEnabled = false;
+let reminderEnabled = false;
+let editingUserId = null;
+const STAGE_OPTIONS = [
+  {id:'applied',name:'Applied'},{id:'screening',name:'Screening'},{id:'phone',name:'Phone Interview'},
+  {id:'first',name:'1st Interview'},{id:'second',name:'2nd Interview'},{id:'third',name:'3rd Interview'},
+  {id:'offer',name:'Offer'},{id:'rejected',name:'Rejected'}
+];
+
+async function boot() {
+  const me = await checkMe();
+  if (!me) { location.href='/'; return; }
+  if (me.role === 'admin') loadUsers();
+  loadEmailSettings();
+  loadReminderSettings();
+  loadDeptEmails();
+  loadDepartments();
+}
+
+async function checkMe() {
+  try {
+    const r = await fetch('/api/auth/me',{credentials:'include'});
+    const j = await r.json();
+    return j.success ? j.data : null;
+  } catch { return null; }
+}
+
+async function loadDepartments() {
+  try {
+    const depts = await http.get('/departments');
+    console.log('[SETTINGS] Departments loaded:', depts);
+    const sel = document.getElementById('nu-dept');
+    if (!sel) { console.warn('[SETTINGS] #nu-dept not found'); return; }
+    sel.innerHTML = '<option value="">-- Select department --</option>';
+    depts.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.id; opt.textContent = d.name;
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    console.error('[SETTINGS] loadDepartments error:', e.message);
+  }
+}
+
+function toggleDeptField() {
+  const type = document.getElementById('nu-type').value;
+  document.getElementById('dept-group').style.display = type === 'manager' ? 'block' : 'none';
+}
+
+async function loadEmailSettings() {
+  try {
+    const r  = await fetch('/api/settings/email',{credentials:'include'});
+    const j  = await r.json();
+    if (!j.success) return;
+    const d  = j.data;
+    document.getElementById('smtp-host').value  = d.smtp_host||'smtp.gmail.com';
+    document.getElementById('smtp-port').value  = d.smtp_port||587;
+    document.getElementById('smtp-user').value  = d.smtp_user||'';
+    document.getElementById('from-name').value  = d.from_name||'RecruitFlow HR';
+    emailEnabled = !!d.enabled;
+    document.getElementById('email-toggle').classList.toggle('on', emailEnabled);
+  } catch {}
+}
+
+function toggleEmail() {
+  emailEnabled = !emailEnabled;
+  document.getElementById('email-toggle').classList.toggle('on', emailEnabled);
+}
+
+async function saveEmailSettings() {
+  const data = {
+    smtp_host: document.getElementById('smtp-host').value,
+    smtp_port: parseInt(document.getElementById('smtp-port').value)||587,
+    smtp_user: document.getElementById('smtp-user').value,
+    smtp_pass: document.getElementById('smtp-pass').value,
+    from_name: document.getElementById('from-name').value,
+    enabled:   emailEnabled,
+  };
+  const fb= document.getElementById('email-feedback');
+  try {
+    await http.post('/settings/email', data);
+    fb.innerHTML='<div class="alert success"><span>✅</span> Settings saved successfully</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',4000);
+}
+
+async function openTestEmail() {
+  const to = prompt('Send test email to:');
+  if (!to) return;
+  showToast('Sending test email...','info');
+  try {
+    await http.post('/settings/email/test', {to});
+    showToast('✅ Test email sent!','success');
+  } catch(e) {
+    showToast('❌ '+e.message,'error');
+  }
+}
+
+async function loadReminderSettings() {
+  try {
+    const r = await fetch('/api/settings/reminder',{credentials:'include'});
+    const j = await r.json();
+    if (!j.success || !j.data) return;
+    const d = j.data;
+    document.getElementById('reminder-email').value = d.hr_email||'';
+    document.getElementById('reminder-days').value = d.days||3;
+    reminderEnabled = !!d.enabled;
+    document.getElementById('reminder-toggle').classList.toggle('on', reminderEnabled);
+  } catch {}
+}
+
+function toggleReminder() {
+  reminderEnabled = !reminderEnabled;
+  document.getElementById('reminder-toggle').classList.toggle('on', reminderEnabled);
+}
+
+async function saveReminderSettings() {
+  const data = {
+    hr_email: document.getElementById('reminder-email').value.trim(),
+    enabled:  reminderEnabled,
+    days:     parseInt(document.getElementById('reminder-days').value) || 3,
+  };
+  const fb = document.getElementById('reminder-feedback');
+  try {
+    await http.post('/settings/reminder', data);
+    fb.innerHTML='<div class="alert success"><span>✅</span> Reminder settings saved</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',4000);
+}
+
+async function loadDeptEmails() {
+  try {
+    const r = await fetch('/api/settings/department-emails',{credentials:'include'});
+    const j = await r.json();
+    if (!j.success) return;
+    const rows = Array.isArray(j.data) ? j.data : [];
+    const container = document.getElementById('dept-emails-list');
+    container.innerHTML = rows.map(d => `
+      <div class="dept-email-row" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:13px;font-weight:500;flex:1">${d.department_name}</span>
+        <input type="email" class="dept-email-input" data-dept-id="${d.department_id}" value="${d.email||''}" placeholder="manager@company.com" style="max-width:280px"/>
+      </div>
+    `).join('');
+    // Also load system emails
+    const r2 = await fetch('/api/settings/reminder',{credentials:'include'});
+    const j2 = await r2.json();
+    if (j2.success && j2.data) {
+      document.getElementById('sys-hr-email').value = j2.data.hr_email||'';
+      document.getElementById('sys-admin-email').value = j2.data.admin_email||'';
+    }
+  } catch {}
+}
+
+async function saveDeptEmails() {
+  const inputs = document.querySelectorAll('.dept-email-input');
+  const items = Array.from(inputs).map(inp => ({
+    department_id: parseInt(inp.dataset.deptId),
+    email: inp.value.trim(),
+  }));
+  const fb = document.getElementById('dept-email-feedback');
+  try {
+    await http.post('/settings/department-emails', {items});
+    // Save system emails too
+    await http.post('/settings/reminder', {
+      hr_email: document.getElementById('sys-hr-email').value.trim(),
+      admin_email: document.getElementById('sys-admin-email').value.trim(),
+      enabled: reminderEnabled,
+      days: parseInt(document.getElementById('reminder-days').value) || 3,
+    });
+    fb.innerHTML='<div class="alert success"><span>✅</span> All emails saved</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',4000);
+}
+
+async function loadInterviewDefaults() {
+  try {
+    const r = await fetch('/api/interviews/defaults',{credentials:'include'});
+    const j = await r.json();
+    if (j.success && j.data) {
+      document.getElementById('int-address').value = j.data.office_address||'';
+      document.getElementById('int-dress').value = j.data.dress_code_notes||'';
+      document.getElementById('int-platform').value = j.data.default_meeting_platform||'https://teams.microsoft.com/';
+    }
+  } catch {}
+}
+
+async function saveInterviewDefaults() {
+  const fb = document.getElementById('interview-feedback');
+  try {
+    await http.post('/interviews/defaults', {
+      office_address: document.getElementById('int-address').value.trim(),
+      dress_code_notes: document.getElementById('int-dress').value.trim(),
+      default_meeting_platform: document.getElementById('int-platform').value.trim(),
+    });
+    fb.innerHTML='<div class="alert success"><span>✅</span> Defaults saved</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',4000);
+}
+
+async function loadUsers() {
+  const el= document.getElementById('users-list');
+  let users;
+  try { users = await http.get('/auth/users'); } catch { el.innerHTML='<div style="color:var(--red)">Need admin access</div>'; return; }
+  el.innerHTML = users.map(u=>{
+    const typeLabel = u.user_type === 'manager' ? 'Manager' : 'HR';
+    const deptName = u.department_name || '';
+    const stages = Array.isArray(u.manage_stages) ? u.manage_stages : [];
+    return `<div class="user-row" style="cursor:pointer" onclick="openEditUser(${u.id})">
+      <div class="user-avatar">${(u.name||u.username).charAt(0).toUpperCase()}</div>
+      <div style="flex:1">
+        <div class="user-name">${u.name||u.username}</div>
+        <div class="user-meta">${u.username} · ${u.email||'—'}${deptName ? ' · '+deptName : ''}</div>
+      </div>
+      <span class="role-badge ${u.role}" style="margin-right:4px">${u.role}</span>
+      <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:var(--surface3);color:var(--text2);margin-right:4px">${typeLabel}</span>
+      <span style="font-size:11px;padding:2px 8px;border-radius:4px;${u.active?'background:var(--green-bg);color:var(--green)':'background:var(--red-bg);color:var(--red)'}">${u.active?'Active':'Inactive'}</span>
+    </div>`;
+  }).join('');
+}
+
+function openAddUser() {
+  editingUserId = null;
+  document.getElementById('modal-user-title').textContent = 'Add New User';
+  document.getElementById('nu-id').value = '';
+  document.getElementById('nu-username').value = '';
+  document.getElementById('nu-username').disabled = false;
+  document.getElementById('nu-password').value = '';
+  document.getElementById('nu-password').required = true;
+  document.getElementById('nu-name').value = '';
+  document.getElementById('nu-email').value = '';
+  document.getElementById('nu-type').value = 'hr';
+  document.getElementById('nu-dept').value = '';
+  document.getElementById('nu-active').value = '1';
+  document.getElementById('delete-user-btn').style.display = 'none';
+  toggleDeptField();
+  renderStageCheckboxes([]);
+  document.getElementById('user-modal').style.display='flex';
+}
+
+async function openEditUser(uid) {
+  editingUserId = uid;
+  const users = await http.get('/auth/users');
+  const u = users.find(x => x.id === uid);
+  if (!u) { showToast('User not found','error'); return; }
+  document.getElementById('modal-user-title').textContent = 'Edit User — ' + (u.name||u.username);
+  document.getElementById('nu-id').value = uid;
+  document.getElementById('nu-username').value = u.username;
+  document.getElementById('nu-username').disabled = true;
+  document.getElementById('nu-password').value = '';
+  document.getElementById('nu-password').required = false;
+  document.getElementById('nu-name').value = u.name||'';
+  document.getElementById('nu-email').value = u.email||'';
+  document.getElementById('nu-type').value = u.user_type||'hr';
+  document.getElementById('nu-dept').value = u.department_id||'';
+  document.getElementById('nu-active').value = u.active != null ? u.active : 1;
+  document.getElementById('delete-user-btn').style.display = u.username === 'admin' ? 'none' : 'inline-flex';
+  toggleDeptField();
+  renderStageCheckboxes(Array.isArray(u.manage_stages) ? u.manage_stages : []);
+  document.getElementById('user-modal').style.display='flex';
+}
+
+function renderStageCheckboxes(selected) {
+  const container = document.getElementById('stages-checkboxes');
+  container.innerHTML = STAGE_OPTIONS.map(s => `
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+      <input type="checkbox" value="${s.id}" ${selected.includes(s.id)?'checked':''}/>
+      ${s.name}
+    </label>
+  `).join('');
+}
+
+function closeUserModal() {
+  document.getElementById('user-modal').style.display='none';
+}
+
+function getSelectedStages() {
+  return [...document.querySelectorAll('#stages-checkboxes input:checked')].map(el => el.value);
+}
+
+async function submitAddUser() {
+  const data = {
+    username: document.getElementById('nu-username').value.trim(),
+    password: document.getElementById('nu-password').value,
+    name:     document.getElementById('nu-name').value,
+    user_type: document.getElementById('nu-type').value,
+    department_id: document.getElementById('nu-dept').value ? parseInt(document.getElementById('nu-dept').value) : null,
+    email:    document.getElementById('nu-email').value,
+    active:   parseInt(document.getElementById('nu-active').value),
+    manage_stages: getSelectedStages(),
+  };
+  const uid = editingUserId;
+  if (uid) {
+    // Update existing user
+    if (!data.password) delete data.password;
+    try {
+      await http.put(`/auth/users/${uid}`, data);
+      closeUserModal();
+      showToast('User updated ✅','success');
+      loadUsers();
+    } catch(e) {
+      showToast(e.message,'error');
+    }
+  } else {
+    // New user
+    if (!data.username||!data.password) { showToast('Username and password required','warning'); return; }
+    try {
+      await http.post('/auth/users', data);
+      closeUserModal();
+      showToast('User added ✅','success');
+      loadUsers();
+    } catch(e) {
+      showToast(e.message,'error');
+    }
+  }
+}
+
+async function deleteUser() {
+  const uid = editingUserId;
+  if (!uid) return;
+  if (!confirm('Delete this user? This action cannot be undone.')) return;
+  try {
+    await http.del(`/auth/users/${uid}`);
+    closeUserModal();
+    showToast('User deleted','success');
+    loadUsers();
+  } catch(e) {
+    showToast(e.message,'error');
+  }
+}
+
+async function changePassword() {
+  const old_p = document.getElementById('pw-old').value;
+  const new_p = document.getElementById('pw-new').value;
+  const conf  = document.getElementById('pw-confirm').value;
+  const fb    = document.getElementById('pw-feedback');
+  if (!old_p||!new_p) { fb.innerHTML='<div class="alert warning">Fill all fields</div>'; return; }
+  if (new_p !== conf) { fb.innerHTML='<div class="alert warning">Passwords do not match</div>'; return; }
+  if (new_p.length < 8) { fb.innerHTML='<div class="alert warning">Password must be at least 8 characters</div>'; return; }
+  if (!/[A-Z]/.test(new_p)) { fb.innerHTML='<div class="alert warning">Password must contain at least one uppercase letter</div>'; return; }
+  if (!/[a-z]/.test(new_p)) { fb.innerHTML='<div class="alert warning">Password must contain at least one lowercase letter</div>'; return; }
+  if (!/\d/.test(new_p)) { fb.innerHTML='<div class="alert warning">Password must contain at least one digit</div>'; return; }
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(new_p)) { fb.innerHTML='<div class="alert warning">Password must contain at least one special character</div>'; return; }
+  try {
+    await http.post('/auth/change-password', {old_password:old_p,new_password:new_p});
+    fb.innerHTML='<div class="alert success">✅ Password changed</div>';
+    document.getElementById('pw-old').value='';
+    document.getElementById('pw-new').value='';
+    document.getElementById('pw-confirm').value='';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning">⚠️ ${e.message}</div>`;
+  }
+}
+
+async function logout() {
+  try { await http.post('/auth/logout', {}); } catch {}
+  location.href='/';
+}
+
+function showTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['email-tab','users-tab','password-tab','reminder-tab','dept-emails-tab','interview-tab','teams-tab','twilio-tab'].forEach(t=>{
+    document.getElementById(t).style.display = t===id?'':'none';
+  });
+  if (id==='users-tab') loadUsers();
+  if (id==='dept-emails-tab') loadDeptEmails();
+  if (id==='interview-tab') loadInterviewDefaults();
+  if (id==='teams-tab') loadTeamsSettings();
+  if (id==='twilio-tab') loadTwilioSettings();
+}
+
+// ── TEAMS SETTINGS ───────────────────────────────────────
+
+let teamsEnabled = 0;
+
+async function loadTeamsSettings() {
+  try {
+    const r = await fetch('/api/settings/teams',{credentials:'include'});
+    const j = await r.json();
+    if (j.success && j.data) {
+      teamsEnabled = j.data.enabled || 0;
+      document.getElementById('teams-toggle').classList.toggle('on', teamsEnabled);
+      document.getElementById('teams-tenant').value = j.data.tenant_id||'';
+      document.getElementById('teams-client-id').value = j.data.client_id||'';
+    }
+  } catch {}
+}
+
+function toggleTeams() {
+  teamsEnabled = teamsEnabled ? 0 : 1;
+  document.getElementById('teams-toggle').classList.toggle('on', teamsEnabled);
+}
+
+async function saveTeamsSettings() {
+  const fb = document.getElementById('teams-feedback');
+  try {
+    await http.post('/settings/teams', {
+      enabled: teamsEnabled,
+      tenant_id: document.getElementById('teams-tenant').value.trim(),
+      client_id: document.getElementById('teams-client-id').value.trim(),
+      client_secret: document.getElementById('teams-client-secret').value,
+    });
+    fb.innerHTML='<div class="alert success"><span>✅</span> Teams settings saved</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',4000);
+}
+
+async function testTeamsConnection() {
+  const fb = document.getElementById('teams-feedback');
+  fb.innerHTML='<div class="alert info"><span>⏳</span> Testing connection...</div>';
+  try {
+    const r = await fetch('/api/settings/teams/test', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}});
+    const j = await r.json();
+    fb.innerHTML=j.success
+      ? '<div class="alert success"><span>✅</span> '+j.data.message+'</div>'
+      : '<div class="alert warning"><span>⚠️</span> '+(j.error||'Connection failed')+'</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',5000);
+}
+
+// ── TWILIO SETTINGS ───────────────────────────────────────
+
+let twilioEnabled = 0;
+
+async function loadTwilioSettings() {
+  try {
+    const r = await fetch('/api/settings/twilio',{credentials:'include'});
+    const j = await r.json();
+    if (j.success && j.data) {
+      twilioEnabled = j.data.enabled || 0;
+      document.getElementById('twilio-toggle').classList.toggle('on', twilioEnabled);
+      document.getElementById('twilio-sid').value = j.data.account_sid||'';
+      document.getElementById('twilio-from').value = j.data.from_number||'';
+    }
+  } catch {}
+}
+
+function toggleTwilio() {
+  twilioEnabled = twilioEnabled ? 0 : 1;
+  document.getElementById('twilio-toggle').classList.toggle('on', twilioEnabled);
+}
+
+async function saveTwilioSettings() {
+  const fb = document.getElementById('twilio-feedback');
+  try {
+    await http.post('/settings/twilio', {
+      enabled: twilioEnabled,
+      account_sid: document.getElementById('twilio-sid').value.trim(),
+      auth_token: document.getElementById('twilio-token').value,
+      from_number: document.getElementById('twilio-from').value.trim(),
+    });
+    fb.innerHTML='<div class="alert success"><span>✅</span> Twilio settings saved</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',4000);
+}
+
+async function testTwilioConnection() {
+  const toNumber = prompt('Enter phone number (with country code) to receive test message:');
+  if (!toNumber) return;
+  const channel = confirm('Click OK for WhatsApp, Cancel for SMS') ? 'whatsapp' : 'sms';
+  const fb = document.getElementById('twilio-feedback');
+  fb.innerHTML=`<div class="alert info"><span>⏳</span> Sending test ${channel} to ${toNumber}...</div>`;
+  try {
+    const r = await fetch('/api/settings/twilio/test', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({to_number:toNumber, channel:channel})});
+    const j = await r.json();
+    fb.innerHTML=j.success
+      ? '<div class="alert success"><span>✅</span> '+j.data.message+'</div>'
+      : '<div class="alert warning"><span>⚠️</span> '+(j.error||'Test failed')+'</div>';
+  } catch(e) {
+    fb.innerHTML=`<div class="alert warning"><span>⚠️</span> ${e.message}</div>`;
+  }
+  setTimeout(()=>fb.innerHTML='',6000);
+}
+
+boot();
+</script>
+</body>
+</html>

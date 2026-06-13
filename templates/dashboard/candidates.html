@@ -1,0 +1,95 @@
+{% extends 'layouts/base.html' %}
+{% block page_title %}All Candidates{% endblock %}
+{% block page_subtitle %}Manage & track applications{% endblock %}
+
+{% block head %}
+<script>
+  let candidates = {{ candidates_json|default('[]')|safe }};
+  let notifications_data = {{ notifs_json|default('[]')|safe }};
+  let jobs = {{ jobs_json|default('[]')|safe }};
+</script>
+{% endblock %}
+{% block page_scripts %}
+<script>updateBadges();</script>
+{% endblock %}
+
+{% block content %}
+{% set stages = [
+  {'id':'applied', 'name':'Applied'},
+  {'id':'screening', 'name':'Screening'},
+  {'id':'phone', 'name':'Phone Int.'},
+  {'id':'first', 'name':'1st Interview'},
+  {'id':'second', 'name':'2nd Interview'},
+  {'id':'third', 'name':'3rd Interview'},
+  {'id':'offer', 'name':'Offer Sent'}
+] %}
+
+{% set filtered_candidates = [] %}
+{% for c in candidates %}
+  {% set match_stage = current_stage == 'all' or c.stage == current_stage %}
+  {% set match_search = not search_query or (search_query.lower() in c.name.lower()) or (search_query.lower() in (c.job_title or '').lower()) %}
+  {% if match_stage and match_search %}
+    {% set _ = filtered_candidates.append(c) %}
+  {% endif %}
+{% endfor %}
+
+<div class="table-wrap">
+  <div class="table-toolbar" style="flex-wrap:wrap;gap:8px">
+    <input class="search-box" placeholder="Search candidates..." id="cand-search"
+      value="{{ search_query }}" oninput="searchCandidates(this.value)"/>
+    
+    <div class="filter-pill {% if current_stage == 'all' %}active{% endif %}" onclick="setFilter('all')">
+      All ({{ candidates|length }})
+    </div>
+    
+    {% for s in stages %}
+      {% set count = candidates | selectattr('stage', 'equalto', s.id) | list | length %}
+      <div class="filter-pill {% if current_stage == s.id %}active{% endif %}" onclick="setFilter('{{ s.id }}')">
+        {{ s.name }} ({{ count }})
+      </div>
+    {% endfor %}
+    
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="exportCandidates()">⬇ Export Excel</button>
+    
+    <div id="bulk-bar" style="display:none;align-items:center;gap:6px">
+      <span id="bulk-count" style="font-size:12px;color:var(--text2)">0 selected</span>
+      <button class="btn btn-ghost btn-sm" onclick="openBulkNotif()">🔔 Bulk Notify</button>
+      <button class="btn btn-ghost btn-sm" onclick="openBulkMove()">→ Bulk Move</button>
+    </div>
+    <button class="btn btn-primary btn-sm hr-only" onclick="openAddCandidate()">+ Add</button>
+  </div>
+  
+  <table>
+    <thead><tr>
+      <th style="width:36px"><input type="checkbox" id="chk-all" onclick="toggleSelectAll(this)" style="cursor:pointer"/></th>
+      <th>Name</th><th>Position</th><th>Stage</th><th>Days</th><th>Type</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+      {% for c in filtered_candidates %}
+      <tr id="row-{{ c.id }}">
+        <td><input type="checkbox" class="row-chk" onclick="toggleSelect({{ c.id }},this)" style="cursor:pointer"/></td>
+        <td><div class="bold">{{ c.name }}</div><div class="text-xs text-faint mono">{{ c.email }}</div></td>
+        <td>{{ c.job_title }}</td>
+        <td><span class="stage-badge {{ c.stage }}">{{ c.stage | capitalize }}</span></td>
+        <td><span class="mono text-sm" style="color:{% if c.days >= 14 %}var(--amber){% elif c.days >= 7 %}var(--text2){% else %}var(--green){% endif %}">{{ c.days }}d</span></td>
+        <td>
+          {% if c.technical %}
+            <span class="chip chip-amber">Technical</span>
+          {% else %}
+            <span class="chip chip-teal">General</span>
+          {% endif %}
+        </td>
+        <td><div class="action-btns">
+          <button class="btn btn-ghost btn-sm" onclick="openCandidate({{ c.id }})">View</button>
+          <button class="btn btn-ghost btn-sm" onclick="openMoveStage({{ c.id }})">Move</button>
+          <button class="btn btn-ghost btn-sm" onclick="openNotificationModal({{ c.id }})">📨</button>
+        </div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7"><div class="empty-state"><div class="icon">🔍</div><p>No candidates found</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
